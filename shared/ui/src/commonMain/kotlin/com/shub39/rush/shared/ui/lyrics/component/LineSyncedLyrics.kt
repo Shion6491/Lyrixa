@@ -200,7 +200,6 @@ fun SyncedLyric(
                         transformOrigin = textPrefs.lyricsAlignment.toTransformOrigin()
                     }
                     .blur(radius = blur, edgeTreatment = BlurredEdgeTreatment.Unbounded)
-                    .clip(MaterialTheme.shapes.medium)
                     .clickable {
                         action(LyricsPageAction.OnSeek(lyric.time))
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)

@@ -201,7 +201,6 @@ fun SyllableLine(
                         transformOrigin = textPrefs.lyricsAlignment.toTransformOrigin()
                     }
                     .blur(radius = blur, edgeTreatment = BlurredEdgeTreatment.Unbounded)
-                    .clip(MaterialTheme.shapes.medium)
                     .clickable {
                         action(LyricsPageAction.OnSeek((line.startTime * 1000).toLong()))
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
