@@ -215,16 +215,33 @@ fun SyllableLine(
                 ) {
                     FlowRow(horizontalArrangement = textPrefs.lyricsAlignment.toArrangement()) {
                         line.words.forEach { word ->
-                            SyllableWord(
-                                word = word,
-                                currentTime = currentTime,
-                                textPrefs = textPrefs,
-                                expressiveSyllables = expressiveSyllables,
-                                textColor = textColor,
-                                underTextAlpha = underTextAlpha,
-                                scale = scale,
-                                isCurrentLine = isCurrent,
-                            )
+                            // Character-by-character highlight: the word's timing
+                            // is split evenly across its characters.
+                            Row {
+                                val chars = word.text.toList()
+                                val charDuration =
+                                    if (chars.isEmpty()) 0.0
+                                    else (word.endTime - word.startTime) / chars.size
+                                chars.forEachIndexed { index, char ->
+                                    SyllableWord(
+                                        word =
+                                            ParsedWord(
+                                                text = char.toString(),
+                                                startTime = word.startTime + charDuration * index,
+                                                endTime =
+                                                    word.startTime + charDuration * (index + 1),
+                                            ),
+                                        currentTime = currentTime,
+                                        textPrefs = textPrefs,
+                                        expressiveSyllables = expressiveSyllables,
+                                        textColor = textColor,
+                                        underTextAlpha = underTextAlpha,
+                                        scale = scale,
+                                        isCurrentLine = isCurrent,
+                                        tight = true,
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -274,6 +291,7 @@ private fun SyllableWord(
     underTextAlpha: Float,
     scale: Float,
     isCurrentLine: Boolean = false,
+    tight: Boolean = false,
 ) {
     val wordStartTimeMs = remember(word) { (word.startTime * 1000).toLong() }
     val wordEndTimeMs = remember(word) { (word.endTime * 1000).toLong() }
@@ -376,7 +394,7 @@ private fun SyllableWord(
 
     Box(
         modifier =
-            Modifier.padding(horizontal = 4.dp).offset(y = riseDp.dp).graphicsLayer {
+            Modifier.padding(horizontal = if (tight) 0.dp else 4.dp).offset(y = riseDp.dp).graphicsLayer {
                 scaleX = wordScale
                 scaleY = wordScale
             }
@@ -392,7 +410,7 @@ private fun SyllableWord(
                     .drawWithContent {
                         drawContent()
                         if (animatedProgress > 0f) {
-                            val feather = 56.dp.toPx()
+                            val feather = size.width * 1.2f
                             val x = (size.width + feather) * animatedProgress
                             drawRect(
                                 brush =
@@ -423,7 +441,7 @@ private fun SyllableWord(
                         if (animatedProgress > 0f) {
                             drawContent()
                             if (animatedProgress < 1f) {
-                                val feather = 56.dp.toPx()
+                                val feather = size.width * 1.2f
                                 val x = (size.width + feather) * animatedProgress
                                 drawRect(
                                     brush =
