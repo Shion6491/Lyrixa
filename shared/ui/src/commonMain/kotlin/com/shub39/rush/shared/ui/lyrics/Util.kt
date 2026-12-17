@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -238,7 +239,13 @@ fun BoxScope.ApplyLyricsBackground(
 ) {
     when (background) {
         ALBUM_ART -> {
-            ArtFromUrl(imageUrl = artUrl, modifier = Modifier.blur(80.dp).matchParentSize())
+            ArtFromUrl(
+                imageUrl = artUrl,
+                modifier =
+                    Modifier.matchParentSize()
+                        .scale(1.3f)
+                        .blur(80.dp, BlurredEdgeTreatment.Unbounded),
+            )
 
             Box(
                 modifier =
@@ -250,13 +257,19 @@ fun BoxScope.ApplyLyricsBackground(
             if (canvasUrl != null) {
                 CanvasVideoBackground(
                     url = canvasUrl,
-                    modifier = Modifier.matchParentSize().scale(1.15f).blur(28.dp),
+                    modifier =
+                        Modifier.matchParentSize()
+                            .scale(1.25f)
+                            .blur(28.dp, BlurredEdgeTreatment.Unbounded),
                 )
             } else {
                 // No Canvas for this song: lightly blurred artwork instead.
                 ArtFromUrl(
                     imageUrl = artUrl,
-                    modifier = Modifier.matchParentSize().scale(1.1f).blur(24.dp),
+                    modifier =
+                        Modifier.matchParentSize()
+                            .scale(1.35f)
+                            .blur(24.dp, BlurredEdgeTreatment.Unbounded),
                 )
             }
             Box(

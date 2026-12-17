@@ -125,7 +125,7 @@ fun LineSyncedLyrics(
 
         val underTextAlpha by
             animateFloatAsState(
-                targetValue = if (isCurrent) 0.85f else 0.2f,
+                targetValue = if (isCurrent) 0.45f else 0.2f,
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "underTextAlpha",
             )
@@ -150,7 +150,7 @@ fun LineSyncedLyrics(
 
         val glowAlpha by
             animateDpAsState(
-                targetValue = if (!isCurrent) 0.dp else 7.dp,
+                targetValue = if (!isCurrent) 0.dp else 3.5.dp,
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "glowAlpha",
             )
@@ -241,9 +241,9 @@ fun SyncedLyric(
                                     shadow =
                                         if (isCurrent)
                                             Shadow(
-                                                color = textColor.copy(alpha = 0.9f),
+                                                color = textColor.copy(alpha = 0.8f),
                                                 offset = Offset.Zero,
-                                                blurRadius = 28f,
+                                                blurRadius = 18f,
                                             )
                                         else null
                                 ),

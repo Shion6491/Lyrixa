@@ -130,7 +130,7 @@ fun SyllableSyncedLyrics(
 
         val underTextAlpha by
             animateFloatAsState(
-                targetValue = if (isCurrent) 0.85f else 0.2f,
+                targetValue = if (isCurrent) 0.45f else 0.2f,
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "underTextAlpha",
             )
@@ -341,8 +341,8 @@ private fun SyllableWord(
         animateFloatAsState(
             targetValue =
                 when {
-                    isSinging -> 7f
-                    isHighlighted && isCurrentLine -> 2.5f
+                    isSinging -> 3.5f
+                    isHighlighted && isCurrentLine -> 1.2f
                     else -> 0f
                 },
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
@@ -355,15 +355,15 @@ private fun SyllableWord(
                 when {
                     isSinging ->
                         Shadow(
-                            color = textColor.copy(alpha = 0.95f),
+                            color = textColor.copy(alpha = 0.8f),
                             offset = Offset.Zero,
-                            blurRadius = 30f,
+                            blurRadius = 18f,
                         )
                     isHighlighted && isCurrentLine ->
                         Shadow(
-                            color = textColor.copy(alpha = 0.45f),
+                            color = textColor.copy(alpha = 0.35f),
                             offset = Offset.Zero,
-                            blurRadius = 16f,
+                            blurRadius = 10f,
                         )
                     else -> null
                 },

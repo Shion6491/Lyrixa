@@ -37,20 +37,35 @@ import org.koin.core.annotation.Single
 class SpotifyCanvasApi {
     private val client by lazy { providerHttpClient() }
 
-    suspend fun fetchCanvasUrl(title: String, artist: String, album: String?): String? =
-        providerCall {
-            val response =
-                client.get("https://canvas.auramusic.site/api/canvas") {
-                    header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
-                    parameter("song", getMainTitle(title))
-                    parameter("artist", getMainArtist(artist))
-                    if (!album.isNullOrBlank()) parameter("album", album)
-                }
-            if (!response.status.isSuccess()) return@providerCall null
-            val root = providerJson.parseToJsonElement(response.bodyAsText()).jsonObject
-            val url = root.string("canvasUrl") ?: root.string("url")
-            url?.takeIf { isSpotifyCanvasUrl(it) }
+    suspend fun fetchCanvasUrl(title: String, artist: String, album: String?): String? {
+        // The resolver is picky about metadata, so retry with looser variants:
+        // full title/artist, main title/artist, then without the album.
+        val attempts =
+            listOf(
+                    Triple(title, artist, album),
+                    Triple(getMainTitle(title), getMainArtist(artist), album),
+                    Triple(getMainTitle(title), getMainArtist(artist), null),
+                    Triple(title, getMainArtist(artist), null),
+                )
+                .distinct()
+        for ((song, singer, record) in attempts) {
+            val url = providerCall {
+                val response =
+                    client.get("https://canvas.auramusic.site/api/canvas") {
+                        header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                        parameter("song", song)
+                        parameter("artist", singer)
+                        if (!record.isNullOrBlank()) parameter("album", record)
+                    }
+                if (!response.status.isSuccess()) return@providerCall null
+                val root = providerJson.parseToJsonElement(response.bodyAsText()).jsonObject
+                val found = root.string("canvasUrl") ?: root.string("url")
+                found?.takeIf { isSpotifyCanvasUrl(it) }
+            }
+            if (url != null) return url
         }
+        return null
+    }
 
     companion object {
         fun isSpotifyCanvasUrl(url: String): Boolean {
