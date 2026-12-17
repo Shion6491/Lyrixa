@@ -74,11 +74,12 @@ kotlin {
 }
 
 val appVersion =
-    execute(
-        "awk",
-        "/^## / {sub(/^## /, \"\"); print; exit}",
-        rootProject.file("CHANGELOG.md").absolutePath,
-    )
+    rootProject
+        .file("CHANGELOG.md")
+        .readLines()
+        .first { it.startsWith("## ") }
+        .removePrefix("## ")
+        .trim()
 
 nucleus.application {
     mainClass = "com.shub39.rush.MainKt"
