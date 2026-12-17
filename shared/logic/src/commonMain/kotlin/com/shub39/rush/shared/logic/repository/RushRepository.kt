@@ -58,6 +58,9 @@ class RushRepository(
         private const val TAG = "RushRepository"
     }
 
+    /** Song ids already checked for syllable lyrics this session. */
+    private val syllableCheckedIds = mutableSetOf<Long>()
+
     override suspend fun fetchSong(result: SearchResult): Result<Song, SourceError> {
         try {
             val preferred = lyricsPrefs.getPreferredProviderFlow().first()
@@ -99,6 +102,21 @@ class RushRepository(
                         } ?: preferredLyrics
                     else -> preferredLyrics
                 }
+            // Syllable sync wins over line sync: always look for TTML, even
+            // when LRCLIB or the preferred provider already gave synced lyrics.
+            val syllableLyrics =
+                if (providerLyrics?.ttmlLyrics != null) providerLyrics
+                else
+                    withContext(Dispatchers.IO) {
+                        lyricsProviders.fetchSyllable(
+                            title = result.title,
+                            artist = result.artist,
+                            album = result.album,
+                            preferred = preferred,
+                            exclude = preferredLyrics?.source,
+                        )
+                    }
+            syllableCheckedIds += result.id
             val geniusLyrics =
                 if (IS_PRIVATE_TOKEN_AVAILABLE && result.id > 0) {
                     withContext(Dispatchers.IO) {
@@ -116,15 +134,18 @@ class RushRepository(
                         artists = result.artist,
                         lyrics =
                             if (preferred != null && preferred != Sources.LRCLIB)
-                                providerLyrics?.plainLyrics ?: lrcLibLyrics?.plainLyrics ?: ""
-                            else lrcLibLyrics?.plainLyrics ?: providerLyrics?.plainLyrics ?: "",
+                                providerLyrics?.plainLyrics ?: lrcLibLyrics?.plainLyrics
+                                    ?: syllableLyrics?.plainLyrics ?: ""
+                            else
+                                lrcLibLyrics?.plainLyrics ?: providerLyrics?.plainLyrics
+                                    ?: syllableLyrics?.plainLyrics ?: "",
                         album = result.album,
                         sourceUrl = result.url,
                         artUrl = result.artUrl,
                         geniusLyrics = geniusLyrics,
                         syncedLyrics = lrcLibLyrics?.syncedLyrics
                             ?: providerLyrics?.syncedLyrics,
-                        ttmlLyrics = providerLyrics?.ttmlLyrics,
+                        ttmlLyrics = syllableLyrics?.ttmlLyrics ?: providerLyrics?.ttmlLyrics,
                         dateAdded = Clock.System.now().epochSeconds,
                     )
                 )
@@ -309,6 +330,24 @@ class RushRepository(
                 return Result.Error(error = lrcResults.error, message = lrcResults.message)
             }
         }
+    }
+
+    override suspend fun ensureSyllableLyrics(
+        id: Long,
+        title: String,
+        artist: String,
+        album: String?,
+    ): Boolean {
+        if (id in syllableCheckedIds) return false
+        syllableCheckedIds += id
+        val preferred = lyricsPrefs.getPreferredProviderFlow().first()
+        val syllable =
+            withContext(Dispatchers.IO) {
+                lyricsProviders.fetchSyllable(title, artist, album, preferred)
+            } ?: return false
+        val ttml = syllable.ttmlLyrics ?: return false
+        localDao.updateTTMLLyricsById(id, ttml)
+        return true
     }
 
     override suspend fun getSpotifyCanvas(

@@ -145,6 +145,26 @@ class SessionController(
         }
     }
 
+    /**
+     * For a loaded song without syllable lyrics, looks for TTML in the
+     * background and swaps it in when found, so syllable sync applies by
+     * default even for songs saved before it existed.
+     */
+    fun ensureSyllableLyrics(id: Long, title: String, artist: String, album: String?) {
+        scope.launch {
+            val found = repo.ensureSyllableLyrics(id, title, artist, album)
+            if (!found) return@launch
+            if (_state.value.song?.id != id) return@launch
+            val song = repo.getSong(id).toSongUi()
+            _state.update {
+                it.copy(
+                    song = song,
+                    syncedAvailable = song.syncedLyrics != null || song.ttmlLyrics != null,
+                )
+            }
+        }
+    }
+
     fun selectSource(source: Sources) {
         _state.update { it.copy(source = source, selectedLines = emptyMap()) }
     }

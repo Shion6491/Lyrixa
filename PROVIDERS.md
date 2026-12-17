@@ -44,3 +44,8 @@ Song search queries Genius, LRCLIB, lrc.red and NetEase in parallel and merges
 the results (deduplicated by title/artist, Genius first for artwork;
 missing artwork is filled from the iTunes Search API). Provider-only songs
 get negative synthetic ids so they never collide with Genius ids.
+
+Syllable sync is preferred by default: `fetchSong` always queries the
+TTML-capable providers (lrc.red, BiniLyrics, BetterLyrics, LyricsPlus,
+Unison) in parallel, even when LRCLIB already has line-synced lyrics, and
+saved songs without TTML get a background lookup when opened.

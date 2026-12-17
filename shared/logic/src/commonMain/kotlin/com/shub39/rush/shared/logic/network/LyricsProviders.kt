@@ -789,6 +789,37 @@ class LyricsProviders(
         return plainFallback
     }
 
+    /**
+     * First syllable-synced (TTML) result from the TTML-capable providers,
+     * queried in parallel and picked in chain order (preferred first).
+     */
+    suspend fun fetchSyllable(
+        title: String,
+        artist: String,
+        album: String?,
+        preferred: Sources? = null,
+        exclude: Sources? = null,
+    ): ProviderLyrics? {
+        val ttmlSources =
+            setOf(
+                Sources.LRC_RED,
+                Sources.BINI_LYRICS,
+                Sources.BETTER_LYRICS,
+                Sources.LYRICS_PLUS,
+                Sources.UNISON,
+            )
+        val candidates =
+            orderedChain(preferred).filter { it.source in ttmlSources && it.source != exclude }
+        return kotlinx.coroutines.coroutineScope {
+            candidates
+                .map { provider ->
+                    kotlinx.coroutines.async { provider.fetch(title, artist, album) }
+                }
+                .map { it.await() }
+                .firstOrNull { it?.ttmlLyrics != null }
+        }
+    }
+
     /** Song candidates from providers that have their own search (lrc.red, NetEase). */
     suspend fun searchCandidates(query: String): List<ProviderSearchCandidate> =
         kotlinx.coroutines.coroutineScope {

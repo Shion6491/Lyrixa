@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -94,6 +95,7 @@ class LyricsVM(
         observeRomanization()
         observePlayback()
         observeCanvas()
+        observeSyllable()
     }
 
     fun onAction(action: LyricsPageAction) {
@@ -318,6 +320,24 @@ class LyricsVM(
                         }
 
                         delay(100.milliseconds)
+                    }
+                }
+        }
+    }
+
+    private fun observeSyllable() {
+        viewModelScope.launch(Dispatchers.Default) {
+            sessionController.state
+                .map { it.song }
+                .distinctUntilChangedBy { it?.id }
+                .collect { song ->
+                    if (song != null && song.ttmlLyrics == null) {
+                        sessionController.ensureSyllableLyrics(
+                            id = song.id,
+                            title = song.title,
+                            artist = song.artists,
+                            album = song.album,
+                        )
                     }
                 }
         }
