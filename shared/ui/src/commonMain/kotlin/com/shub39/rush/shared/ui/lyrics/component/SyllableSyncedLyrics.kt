@@ -317,7 +317,7 @@ private fun SyllableWord(
 
     // The glow follows the word being sung: strongest on the current word,
     // softer on words already sung in this line, none on upcoming words.
-    // Each word also rises into place as its turn comes.
+    // Each word slides down into place from above as its turn comes.
     val isHighlighted = currentTime >= wordStartTimeMs
     val isSinging = isCurrentLine && currentTime in wordStartTimeMs..wordEndTimeMs
     val wordScale by
@@ -333,7 +333,7 @@ private fun SyllableWord(
         )
     val riseDp by
         animateFloatAsState(
-            targetValue = if (isCurrentLine && !isHighlighted) 10f else 0f,
+            targetValue = if (isCurrentLine && !isHighlighted) -16f else 0f,
             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "wordRise",
         )

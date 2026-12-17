@@ -82,9 +82,9 @@ internal const val PROVIDER_USER_AGENT =
 
 internal fun providerHttpClient(): HttpClient = HttpClient {
     install(HttpTimeout) {
-        socketTimeoutMillis = 15_000
-        requestTimeoutMillis = 15_000
-        connectTimeoutMillis = 15_000
+        socketTimeoutMillis = 8_000
+        requestTimeoutMillis = 8_000
+        connectTimeoutMillis = 8_000
     }
     expectSuccess = false
 }
