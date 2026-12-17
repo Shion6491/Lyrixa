@@ -17,6 +17,8 @@
 package com.shub39.rush.shared.ui.lyrics.component
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,6 +131,12 @@ fun <T> BaseSyncedLyrics(
                 )
 
             BaseSyncedItemWrapper(
+                modifier =
+                    Modifier.animateItem(
+                        fadeInSpec = tween(durationMillis = 300),
+                        fadeOutSpec = tween(durationMillis = 300),
+                        placementSpec = spring(stiffness = 120f, dampingRatio = 0.9f),
+                    ),
                 onHeightMeasured = { itemHeights[index] = it },
                 content = { itemContent(index, item, blur) },
             )
@@ -138,12 +146,13 @@ fun <T> BaseSyncedLyrics(
 
 @Composable
 private fun BaseSyncedItemWrapper(
+    modifier: Modifier = Modifier,
     onHeightMeasured: (Int) -> Unit,
     content: @Composable (BoxScope.() -> Unit),
 ) {
     Box(
         modifier =
-            Modifier.onGloballyPositioned { layoutCoordinates ->
+            modifier.onGloballyPositioned { layoutCoordinates ->
                 onHeightMeasured(layoutCoordinates.size.height)
             },
         content = content,
