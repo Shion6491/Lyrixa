@@ -18,6 +18,7 @@ package com.shub39.rush.shared.ui.lyrics.component
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
@@ -97,10 +99,27 @@ fun <T> BaseSyncedLyrics(
         if (distance > 10) {
             lazyListState.scrollToItem(index = currentPlayingIndex, scrollOffset = -centerOffset)
         } else {
-            lazyListState.animateScrollToItem(
-                index = currentPlayingIndex,
-                scrollOffset = -centerOffset,
-            )
+            // Apple Music style: a long, smooth slide to the next line
+            // instead of the default quick scroll.
+            val visible =
+                lazyListState.layoutInfo.visibleItemsInfo.firstOrNull {
+                    it.index == currentPlayingIndex
+                }
+            if (visible != null) {
+                val delta = (visible.offset - centerOffset).toFloat()
+                if (delta != 0f) {
+                    lazyListState.animateScrollBy(
+                        value = delta,
+                        animationSpec =
+                            tween(durationMillis = 650, easing = FastOutSlowInEasing),
+                    )
+                }
+            } else {
+                lazyListState.animateScrollToItem(
+                    index = currentPlayingIndex,
+                    scrollOffset = -centerOffset,
+                )
+            }
         }
     }
 
