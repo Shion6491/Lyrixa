@@ -318,7 +318,7 @@ private fun SyllableWord(
 
     // The glow follows the word being sung: strongest on the current word,
     // softer on words already sung in this line, none on upcoming words.
-    // The highlight sweeps through each word with a wide feathered gradient.
+    // The highlight slides vertically through each word as a soft gradient.
     val isHighlighted = currentTime >= wordStartTimeMs
     val isSinging = isCurrentLine && currentTime in wordStartTimeMs..wordEndTimeMs
     // No pop or slide: the highlight flows across the words as a gradient.
@@ -392,15 +392,15 @@ private fun SyllableWord(
                     .drawWithContent {
                         drawContent()
                         if (animatedProgress > 0f) {
-                            val feather = 56.dp.toPx()
-                            val x = (size.width + feather) * animatedProgress
+                            val feather = size.height * 1.5f
+                            val y = (size.height + feather) * animatedProgress
                             drawRect(
                                 brush =
-                                    Brush.horizontalGradient(
+                                    Brush.verticalGradient(
                                         0f to Color.Transparent,
-                                        ((x - feather) / size.width).coerceIn(0f, 1f) to
+                                        ((y - feather) / size.height).coerceIn(0f, 1f) to
                                             Color.Transparent,
-                                        (x / size.width).coerceIn(0f, 1f) to Color.Black,
+                                        (y / size.height).coerceIn(0f, 1f) to Color.Black,
                                         1f to Color.Black,
                                     ),
                                 blendMode = BlendMode.DstIn,
@@ -423,15 +423,15 @@ private fun SyllableWord(
                         if (animatedProgress > 0f) {
                             drawContent()
                             if (animatedProgress < 1f) {
-                                val feather = 56.dp.toPx()
-                                val x = (size.width + feather) * animatedProgress
+                                val feather = size.height * 1.5f
+                                val y = (size.height + feather) * animatedProgress
                                 drawRect(
                                     brush =
-                                        Brush.horizontalGradient(
+                                        Brush.verticalGradient(
                                             0f to Color.Black,
-                                            ((x - feather) / size.width).coerceIn(0f, 1f) to
+                                            ((y - feather) / size.height).coerceIn(0f, 1f) to
                                                 Color.Black,
-                                            (x / size.width).coerceIn(0f, 1f) to Color.Transparent,
+                                            (y / size.height).coerceIn(0f, 1f) to Color.Transparent,
                                             1f to Color.Transparent,
                                         ),
                                     blendMode = BlendMode.DstIn,
