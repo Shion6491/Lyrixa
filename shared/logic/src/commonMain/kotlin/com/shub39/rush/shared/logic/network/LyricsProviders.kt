@@ -32,6 +32,8 @@ import io.ktor.http.parameters
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.CancellationException
+import async
+import coroutineScope
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -810,10 +812,10 @@ class LyricsProviders(
             )
         val candidates =
             orderedChain(preferred).filter { it.source in ttmlSources && it.source != exclude }
-        return kotlinx.coroutines.coroutineScope {
+        return coroutineScope {
             candidates
                 .map { provider ->
-                    kotlinx.coroutines.async { provider.fetch(title, artist, album) }
+                    async { provider.fetch(title, artist, album) }
                 }
                 .map { it.await() }
                 .firstOrNull { it?.ttmlLyrics != null }
@@ -822,9 +824,9 @@ class LyricsProviders(
 
     /** Song candidates from providers that have their own search (lrc.red, NetEase). */
     suspend fun searchCandidates(query: String): List<ProviderSearchCandidate> =
-        kotlinx.coroutines.coroutineScope {
-            val lrcRedResults = kotlinx.coroutines.async { lrcRed.searchCandidates(query) }
-            val netEaseResults = kotlinx.coroutines.async { netEase.searchCandidates(query) }
+        coroutineScope {
+            val lrcRedResults = async { lrcRed.searchCandidates(query) }
+            val netEaseResults = async { netEase.searchCandidates(query) }
             lrcRedResults.await() + netEaseResults.await()
         }
 
