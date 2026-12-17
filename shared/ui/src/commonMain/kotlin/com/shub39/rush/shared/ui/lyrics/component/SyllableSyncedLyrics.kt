@@ -138,7 +138,7 @@ fun SyllableSyncedLyrics(
 
         val scale by
             animateFloatAsState(
-                targetValue = if (isCurrent) 1f else 0.92f,
+                targetValue = if (isCurrent) 1.05f else 0.94f,
                 animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 label = "scale",
             )
@@ -215,33 +215,16 @@ fun SyllableLine(
                 ) {
                     FlowRow(horizontalArrangement = textPrefs.lyricsAlignment.toArrangement()) {
                         line.words.forEach { word ->
-                            // Character-by-character highlight: the word's timing
-                            // is split evenly across its characters.
-                            Row {
-                                val chars = word.text.toList()
-                                val charDuration =
-                                    if (chars.isEmpty()) 0.0
-                                    else (word.endTime - word.startTime) / chars.size
-                                chars.forEachIndexed { index, char ->
-                                    SyllableWord(
-                                        word =
-                                            ParsedWord(
-                                                text = char.toString(),
-                                                startTime = word.startTime + charDuration * index,
-                                                endTime =
-                                                    word.startTime + charDuration * (index + 1),
-                                            ),
-                                        currentTime = currentTime,
-                                        textPrefs = textPrefs,
-                                        expressiveSyllables = expressiveSyllables,
-                                        textColor = textColor,
-                                        underTextAlpha = underTextAlpha,
-                                        scale = scale,
-                                        isCurrentLine = isCurrent,
-                                        tight = true,
-                                    )
-                                }
-                            }
+                            SyllableWord(
+                                word = word,
+                                currentTime = currentTime,
+                                textPrefs = textPrefs,
+                                expressiveSyllables = expressiveSyllables,
+                                textColor = textColor,
+                                underTextAlpha = underTextAlpha,
+                                scale = scale,
+                                isCurrentLine = isCurrent,
+                            )
                         }
                     }
 
@@ -410,7 +393,7 @@ private fun SyllableWord(
                     .drawWithContent {
                         drawContent()
                         if (animatedProgress > 0f) {
-                            val feather = size.width * 1.2f
+                            val feather = 40.dp.toPx()
                             val x = (size.width + feather) * animatedProgress
                             drawRect(
                                 brush =
@@ -441,7 +424,7 @@ private fun SyllableWord(
                         if (animatedProgress > 0f) {
                             drawContent()
                             if (animatedProgress < 1f) {
-                                val feather = size.width * 1.2f
+                                val feather = 40.dp.toPx()
                                 val x = (size.width + feather) * animatedProgress
                                 drawRect(
                                     brush =
