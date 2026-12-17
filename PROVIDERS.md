@@ -39,3 +39,8 @@ public AuraMusic canvas service (`GET canvas.auramusic.site/api/canvas?song=&art
 sending only title/artist/album, and plays it muted and blurred behind the
 lyrics with blurred album art as fallback. Only HTTPS MP4 URLs on
 `*.scdn.co` are accepted.
+
+Song search queries Genius, LRCLIB, lrc.red and NetEase in parallel and merges
+the results (deduplicated by title/artist, Genius first for artwork;
+missing artwork is filled from the iTunes Search API). Provider-only songs
+get negative synthetic ids so they never collide with Genius ids.

@@ -43,6 +43,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -127,7 +129,7 @@ fun SyllableSyncedLyrics(
 
         val underTextAlpha by
             animateFloatAsState(
-                targetValue = if (isCurrent) 0.5f else 0.2f,
+                targetValue = if (isCurrent) 0.85f else 0.2f,
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "underTextAlpha",
             )
@@ -219,6 +221,7 @@ fun SyllableLine(
                                 textColor = textColor,
                                 underTextAlpha = underTextAlpha,
                                 scale = scale,
+                                isCurrentLine = isCurrent,
                             )
                         }
                     }
@@ -268,6 +271,7 @@ private fun SyllableWord(
     textColor: Color,
     underTextAlpha: Float,
     scale: Float,
+    isCurrentLine: Boolean = false,
 ) {
     val wordStartTimeMs = remember(word) { (word.startTime * 1000).toLong() }
     val wordEndTimeMs = remember(word) { (word.endTime * 1000).toLong() }
@@ -320,13 +324,21 @@ private fun SyllableWord(
         )
     val glowAlpha by
         animateFloatAsState(
-            targetValue = if (isHighlighted) 2f else 0f,
+            targetValue = if (isHighlighted && isCurrentLine) 6f else 0f,
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "glowAlpha",
         )
 
     val baseTextStyle =
         MaterialTheme.typography.bodyLarge.copy(
+            shadow =
+                if (isHighlighted && isCurrentLine)
+                    Shadow(
+                        color = textColor.copy(alpha = 0.9f),
+                        offset = Offset.Zero,
+                        blurRadius = 24f,
+                    )
+                else null,
             fontSize = textPrefs.fontSize.sp,
             letterSpacing = textPrefs.letterSpacing.sp,
             lineHeight = textPrefs.lineHeight.sp,

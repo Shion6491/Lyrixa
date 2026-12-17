@@ -58,6 +58,16 @@ data class ProviderLyrics(
     val attribution: String? = null,
 )
 
+/** A song candidate found by a provider's own search, for the search page. */
+data class ProviderSearchCandidate(
+    val source: Sources,
+    val title: String,
+    val artist: String,
+    val album: String? = null,
+    val artUrl: String = "",
+    val url: String = "",
+)
+
 interface LyricsProviderClient {
     val source: Sources
 
@@ -258,6 +268,28 @@ class LrcRedApi : LyricsProviderClient {
                 attribution = "Lyrics from lrc.red (https://lrc.red)",
             )
         }
+
+    suspend fun searchCandidates(query: String): List<ProviderSearchCandidate> =
+        providerCall {
+            val search = client.get("https://lrc.red/search.json") {
+                header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                parameter("q", query)
+            }
+            if (!search.status.isSuccess()) return@providerCall emptyList()
+            val hits = providerJson.parseToJsonElement(search.bodyAsText()).jsonObject
+                .array("hits") ?: return@providerCall emptyList()
+            hits.mapNotNull { it as? JsonObject }.mapNotNull { hit ->
+                val title = hit.string("title")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val artist = hit.string("artist")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                ProviderSearchCandidate(
+                    source = source,
+                    title = title,
+                    artist = artist,
+                    album = hit.string("album"),
+                    artUrl = hit.string("artwork") ?: hit.string("artworkUrl") ?: "",
+                )
+            }
+        } ?: emptyList()
 }
 
 /**
@@ -606,6 +638,35 @@ class NetEaseApi : LyricsProviderClient {
                 attribution = "Lyrics from NetEase Cloud Music",
             )
         }
+
+    suspend fun searchCandidates(query: String): List<ProviderSearchCandidate> =
+        providerCall {
+            val search = client.get("https://music.163.com/api/search/pc") {
+                header(HttpHeaders.UserAgent, YouTubeCaptionsApi.BROWSER_USER_AGENT)
+                header(HttpHeaders.Referrer, "https://music.163.com/")
+                parameter("s", query)
+                parameter("type", "1")
+                parameter("limit", "10")
+            }
+            if (!search.status.isSuccess()) return@providerCall emptyList()
+            val songs = providerJson.parseToJsonElement(search.bodyAsText()).jsonObject
+                .obj("result")?.array("songs") ?: return@providerCall emptyList()
+            songs.mapNotNull { it as? JsonObject }.mapNotNull { song ->
+                val title = song.string("name")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val artist = song.array("artists")
+                    ?.mapNotNull { (it as? JsonObject)?.string("name") }
+                    ?.joinToString(", ")
+                    ?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val album = song.obj("album")
+                ProviderSearchCandidate(
+                    source = source,
+                    title = title,
+                    artist = artist,
+                    album = album?.string("name"),
+                    artUrl = album?.string("picUrl") ?: "",
+                )
+            }
+        } ?: emptyList()
 }
 
 /**
@@ -677,14 +738,14 @@ class PetitLyricsApi : LyricsProviderClient {
  */
 @Single
 class LyricsProviders(
-    lrcRed: LrcRedApi,
+    private val lrcRed: LrcRedApi,
     biniLyrics: BiniLyricsApi,
     betterLyrics: BetterLyricsApi,
     portato: BetterLyricsPortatoApi,
     lyricsPlus: LyricsPlusApi,
     unison: UnisonApi,
     youTubeCaptions: YouTubeCaptionsApi,
-    netEase: NetEaseApi,
+    private val netEase: NetEaseApi,
     petitLyrics: PetitLyricsApi,
 ) {
     val chain: List<LyricsProviderClient> = listOf(
@@ -726,6 +787,29 @@ class LyricsProviders(
             if (plainFallback == null && result.plainLyrics.isNotBlank()) plainFallback = result
         }
         return plainFallback
+    }
+
+    /** Song candidates from providers that have their own search (lrc.red, NetEase). */
+    suspend fun searchCandidates(query: String): List<ProviderSearchCandidate> =
+        kotlinx.coroutines.coroutineScope {
+            val lrcRedResults = kotlinx.coroutines.async { lrcRed.searchCandidates(query) }
+            val netEaseResults = kotlinx.coroutines.async { netEase.searchCandidates(query) }
+            lrcRedResults.await() + netEaseResults.await()
+        }
+
+    /** Album artwork via the iTunes Search API, for candidates without art. */
+    suspend fun searchArtwork(title: String, artist: String): String? = providerCall {
+        val client = providerHttpClient()
+        val response = client.get("https://itunes.apple.com/search") {
+            header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+            parameter("term", "$artist $title")
+            parameter("entity", "song")
+            parameter("limit", "1")
+        }
+        if (!response.status.isSuccess()) return@providerCall null
+        val first = providerJson.parseToJsonElement(response.bodyAsText()).jsonObject
+            .array("results")?.firstOrNull() as? JsonObject ?: return@providerCall null
+        first.string("artworkUrl100")?.replace("100x100", "600x600")
     }
 
     /** One result per provider that has a match, preferred first (for corrections UI). */

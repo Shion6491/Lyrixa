@@ -31,11 +31,14 @@ import com.shub39.rush.shared.logic.mappers.toSong
 import com.shub39.rush.shared.logic.mappers.toSongEntity
 import com.shub39.rush.shared.logic.network.GeniusApi
 import com.shub39.rush.shared.logic.network.LrcLibApi
+import com.shub39.rush.shared.logic.network.LyricsFormat
 import com.shub39.rush.shared.logic.network.LyricsProviders
 import com.shub39.rush.shared.logic.network.ProviderLyrics
 import com.shub39.rush.shared.logic.network.SpotifyCanvasApi
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -97,7 +100,7 @@ class RushRepository(
                     else -> preferredLyrics
                 }
             val geniusLyrics =
-                if (IS_PRIVATE_TOKEN_AVAILABLE) {
+                if (IS_PRIVATE_TOKEN_AVAILABLE && result.id > 0) {
                     withContext(Dispatchers.IO) {
                         when (val result = geniusApi.getGeniusLyrics(result.id)) {
                             is Result.Success -> result.data
@@ -132,33 +135,109 @@ class RushRepository(
         }
     }
 
+    /**
+     * Song search across Genius, LRCLIB, lrc.red and NetEase, merged and
+     * deduplicated by title/artist. Genius results come first (they carry
+     * artwork); provider-only songs get a negative synthetic id so they never
+     * collide with Genius ids in the database.
+     */
     override suspend fun searchGenius(query: String): Result<List<SearchResult>, SourceError> {
-        val result = withContext(Dispatchers.IO) { geniusApi.geniusSearch(query) }
-
-        when (result) {
-            is Result.Success -> {
-                val results = result.data.response.hits.filter { it.type == "song" }
-                val searchResults =
-                    results
-                        .filter { it.type == "song" }
-                        .map { hit ->
-                            SearchResult(
-                                title = hit.result.title,
-                                artist = hit.result.artistNames,
-                                album = null,
-                                artUrl = hit.result.songArtImageURL,
-                                url = hit.result.url,
-                                id = hit.result.id,
-                            )
-                        }
-
-                return Result.Success(searchResults)
+        val (geniusResults, lrcLibResults, providerResults) =
+            withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val genius = async { geniusApi.geniusSearch(query) }
+                    val lrcLib = async { lrcLibApi.searchLrcLyrics(query, "") }
+                    val providers = async { lyricsProviders.searchCandidates(query) }
+                    Triple(genius.await(), lrcLib.await(), providers.await())
+                }
             }
 
-            is Result.Error -> {
-                return Result.Error(error = result.error, message = result.message)
-            }
+        val merged = linkedMapOf<String, SearchResult>()
+        fun add(result: SearchResult) {
+            val key =
+                LyricsFormat.normalize(result.title) + "|" + LyricsFormat.normalize(result.artist)
+            val existing = merged[key]
+            merged[key] =
+                if (existing == null) result
+                else
+                    existing.copy(
+                        album = existing.album ?: result.album,
+                        artUrl = existing.artUrl.ifBlank { result.artUrl },
+                        url = existing.url.ifBlank { result.url },
+                    )
         }
+
+        if (geniusResults is Result.Success) {
+            geniusResults.data.response.hits
+                .filter { it.type == "song" }
+                .forEach { hit ->
+                    add(
+                        SearchResult(
+                            title = hit.result.title,
+                            artist = hit.result.artistNames,
+                            album = null,
+                            artUrl = hit.result.songArtImageURL,
+                            url = hit.result.url,
+                            id = hit.result.id,
+                        )
+                    )
+                }
+        }
+        if (lrcLibResults is Result.Success) {
+            lrcLibResults.data
+                .filter { it.instrumental != true && !it.artistName.isNullOrBlank() }
+                .forEach { dto ->
+                    add(
+                        SearchResult(
+                            title = dto.trackName,
+                            artist = dto.artistName!!,
+                            album = dto.albumName,
+                            artUrl = "",
+                            url = "",
+                            id = syntheticId(Sources.LRCLIB, dto.trackName, dto.artistName),
+                        )
+                    )
+                }
+        }
+        providerResults.forEach { candidate ->
+            add(
+                SearchResult(
+                    title = candidate.title,
+                    artist = candidate.artist,
+                    album = candidate.album,
+                    artUrl = candidate.artUrl,
+                    url = candidate.url,
+                    id = syntheticId(candidate.source, candidate.title, candidate.artist),
+                )
+            )
+        }
+
+        if (merged.isEmpty()) {
+            return if (geniusResults is Result.Error)
+                Result.Error(error = geniusResults.error, message = geniusResults.message)
+            else Result.Success(emptyList())
+        }
+
+        // Fill missing artwork for the first results via iTunes search.
+        val results =
+            withContext(Dispatchers.IO) {
+                coroutineScope {
+                    merged.values.take(20).map { result ->
+                        async {
+                            if (result.artUrl.isNotBlank()) result
+                            else
+                                result.copy(
+                                    artUrl =
+                                        lyricsProviders.searchArtwork(
+                                            result.title,
+                                            result.artist,
+                                        ) ?: ""
+                                )
+                        }
+                    }.map { it.await() }
+                }
+            }
+        return Result.Success(results)
     }
 
     override suspend fun updateGenius(id: Long): Result<String, SourceError> {
@@ -286,6 +365,13 @@ class RushRepository(
     }
 }
 
+
+/** Negative id for non-Genius search results, stable per source/title/artist. */
+internal fun syntheticId(source: Sources, title: String, artist: String): Long {
+    val hash = "${source.name}|${LyricsFormat.normalize(title)}|${LyricsFormat.normalize(artist)}"
+        .hashCode()
+    return -(kotlin.math.abs(hash.toLong()) + 1)
+}
 
 private fun ProviderLyrics.toCorrectionSearchResult(
     track: String,
