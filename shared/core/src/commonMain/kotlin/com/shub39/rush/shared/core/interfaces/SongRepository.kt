@@ -35,6 +35,9 @@ interface SongRepository {
         artist: String,
     ): Result<List<CorrectionSearchResult>, SourceError>
 
+    /** Spotify Canvas video URL for the song, or null when unavailable. */
+    suspend fun getSpotifyCanvas(title: String, artist: String, album: String?): String? = null
+
     // database input/ output
     suspend fun insertSong(song: Song)
 

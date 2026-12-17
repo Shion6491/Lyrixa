@@ -51,6 +51,7 @@ fun LyricsBackground.toStringRes(): StringResource {
     return when (this) {
         HYPNOTIC -> Res.string.hypnotic
         ALBUM_ART -> Res.string.blurred_art
+        SPOTIFY_CANVAS -> Res.string.spotify_canvas
         SOLID_COLOR -> Res.string.solid_color
         WAVE -> Res.string.wave
         GRADIENT -> Res.string.gradient

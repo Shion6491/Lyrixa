@@ -48,6 +48,7 @@ data class LyricsPageState(
     val lyricsState: LyricsState = LyricsState.Idle,
     val lrcCorrect: LrcCorrect = LrcCorrect(),
     val lyricsCorrect: Boolean = false,
+    val canvasUrl: String? = null,
 ) {
     val rushEnabled: Boolean
         get() = rush.enabled
@@ -125,6 +126,12 @@ data class LyricsPageState(
 
     val fitToScreen: Boolean
         get() = prefs.fitToScreen
+
+    val lyricsOffsetMs: Int
+        get() = prefs.lyricsOffsetMs
+
+    val preferredProvider: Sources?
+        get() = prefs.preferredProvider
 }
 
 sealed interface LyricsState {

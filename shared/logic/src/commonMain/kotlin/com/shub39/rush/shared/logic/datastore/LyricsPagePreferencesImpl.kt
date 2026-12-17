@@ -31,6 +31,7 @@ import com.shub39.rush.shared.core.dataclasses.LyricsPrefs
 import com.shub39.rush.shared.core.enums.CardColors
 import com.shub39.rush.shared.core.enums.LyricsAlignment
 import com.shub39.rush.shared.core.enums.LyricsBackground
+import com.shub39.rush.shared.core.enums.Sources
 import com.shub39.rush.shared.core.interfaces.LyricsPagePreferences
 import com.shub39.rush.shared.core.valueOfOrNull
 import kotlinx.coroutines.flow.Flow
@@ -56,6 +57,8 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
         private val romanizationEnabled = booleanPreferencesKey("romanization_enabled")
         private val hideUI = booleanPreferencesKey("hide_ui")
         private val fitToScreen = booleanPreferencesKey("fit_to_screen")
+        private val lyricsOffsetMs = intPreferencesKey("lyrics_offset_ms")
+        private val preferredProvider = stringPreferencesKey("preferred_provider")
     }
 
     override suspend fun reset() {
@@ -89,6 +92,9 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
                     romanizationEnabled = prefs[romanizationEnabled] ?: false,
                     hideUI = prefs[hideUI] ?: false,
                     fitToScreen = prefs[fitToScreen] ?: false,
+                    lyricsOffsetMs = (prefs[lyricsOffsetMs] ?: 0).coerceIn(-2000, 2000),
+                    preferredProvider =
+                        prefs[preferredProvider]?.let { valueOfOrNull<Sources>(it) }
                 )
             }
 
@@ -140,6 +146,25 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
 
     override suspend fun updateFitToScreen(enabled: Boolean) {
         dataStore.edit { it[fitToScreen] = enabled }
+    }
+
+    override fun getLyricsOffsetMsFlow(): Flow<Int> =
+        dataStore.data.map { (it[lyricsOffsetMs] ?: 0).coerceIn(-2000, 2000) }
+
+    override suspend fun updateLyricsOffsetMs(offsetMs: Int) {
+        dataStore.edit { it[lyricsOffsetMs] = offsetMs.coerceIn(-2000, 2000) }
+    }
+
+    override fun getPreferredProviderFlow(): Flow<Sources?> =
+        dataStore.data.map { prefs ->
+            prefs[preferredProvider]?.let { valueOfOrNull<Sources>(it) }
+        }
+
+    override suspend fun updatePreferredProvider(provider: Sources?) {
+        dataStore.edit { prefs ->
+            if (provider == null) prefs.remove(preferredProvider)
+            else prefs[preferredProvider] = provider.name
+        }
     }
 
     override fun getFullScreenFlow(): Flow<Boolean> =

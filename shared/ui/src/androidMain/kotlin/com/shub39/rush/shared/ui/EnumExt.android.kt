@@ -20,11 +20,11 @@ import com.shub39.rush.shared.core.enums.LyricsBackground
 
 actual val allBackgrounds: List<LyricsBackground> =
     if (hypnoticAvailable()) {
-        listOf(SOLID_COLOR, ALBUM_ART, HYPNOTIC, WAVE, GRADIENT, CURVE)
+        listOf(SOLID_COLOR, ALBUM_ART, SPOTIFY_CANVAS, HYPNOTIC, WAVE, GRADIENT, CURVE)
     } else if (agslAvailable()) {
-        listOf(SOLID_COLOR, ALBUM_ART, WAVE, GRADIENT, CURVE)
+        listOf(SOLID_COLOR, ALBUM_ART, SPOTIFY_CANVAS, WAVE, GRADIENT, CURVE)
     } else if (blurAvailable()) {
-        listOf(SOLID_COLOR, ALBUM_ART, WAVE, GRADIENT)
+        listOf(SOLID_COLOR, ALBUM_ART, SPOTIFY_CANVAS, WAVE, GRADIENT)
     } else {
         listOf(SOLID_COLOR, WAVE, GRADIENT)
     }

@@ -87,4 +87,9 @@
     <string name="romanization">ローマ字</string>
     <string name="language">言語</string>
     <string name="system_default">システムの言語</string>
+    <string name="spotify_canvas">Spotify Canvas</string>
+    <string name="sync_and_providers">同期とプロバイダー</string>
+    <string name="lyrics_timing_offset">歌詞タイミング補正</string>
+    <string name="preferred_provider">優先プロバイダー</string>
+    <string name="provider_auto">自動（標準の順番）</string>
 </resources>

@@ -22,7 +22,9 @@ import com.shub39.rush.shared.core.RushLogger
 import com.shub39.rush.shared.core.SourceError
 import com.shub39.rush.shared.core.dataclasses.SearchResult
 import com.shub39.rush.shared.core.dataclasses.Song
+import com.shub39.rush.shared.core.enums.Sources
 import com.shub39.rush.shared.core.interfaces.CorrectionSearchResult
+import com.shub39.rush.shared.core.interfaces.LyricsPagePreferences
 import com.shub39.rush.shared.core.interfaces.SongRepository
 import com.shub39.rush.shared.logic.database.SongDao
 import com.shub39.rush.shared.logic.mappers.toSong
@@ -31,6 +33,7 @@ import com.shub39.rush.shared.logic.network.GeniusApi
 import com.shub39.rush.shared.logic.network.LrcLibApi
 import com.shub39.rush.shared.logic.network.LyricsProviders
 import com.shub39.rush.shared.logic.network.ProviderLyrics
+import com.shub39.rush.shared.logic.network.SpotifyCanvasApi
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -45,6 +48,8 @@ class RushRepository(
     private val geniusApi: GeniusApi,
     private val lrcLibApi: LrcLibApi,
     private val lyricsProviders: LyricsProviders,
+    private val lyricsPrefs: LyricsPagePreferences,
+    private val spotifyCanvasApi: SpotifyCanvasApi,
 ) : SongRepository {
     companion object {
         private const val TAG = "RushRepository"
@@ -52,23 +57,45 @@ class RushRepository(
 
     override suspend fun fetchSong(result: SearchResult): Result<Song, SourceError> {
         try {
-            val lrcLibLyrics =
-                withContext(Dispatchers.IO) {
-                    lrcLibApi.getLrcLyrics(trackName = result.title, artistName = result.artist)
-                }
-            // LRCLIB first; when it has no synced lyrics, walk the provider chain
-            // (lrc.red, BiniLyrics, BetterLyrics, Portato, LyricsPlus, Unison,
-            // YouTube captions, NetEase, PetitLyrics) for TTML/LRC.
-            val providerLyrics =
-                if (lrcLibLyrics?.syncedLyrics == null) {
+            val preferred = lyricsPrefs.getPreferredProviderFlow().first()
+            // A preferred provider is tried before LRCLIB; when it has no synced
+            // lyrics, LRCLIB and then the rest of the chain still get their turn.
+            val preferredLyrics =
+                if (preferred != null && preferred != Sources.LRCLIB) {
                     withContext(Dispatchers.IO) {
-                        lyricsProviders.fetchFirst(
+                        lyricsProviders.fetchPreferred(
                             title = result.title,
                             artist = result.artist,
                             album = result.album,
+                            preferred = preferred,
                         )
                     }
                 } else null
+            val preferredHasSynced =
+                preferredLyrics?.ttmlLyrics != null || preferredLyrics?.syncedLyrics != null
+            val lrcLibLyrics =
+                if (preferredHasSynced) null
+                else
+                    withContext(Dispatchers.IO) {
+                        lrcLibApi.getLrcLyrics(
+                            trackName = result.title,
+                            artistName = result.artist,
+                        )
+                    }
+            val providerLyrics =
+                when {
+                    preferredHasSynced -> preferredLyrics
+                    lrcLibLyrics?.syncedLyrics == null ->
+                        withContext(Dispatchers.IO) {
+                            lyricsProviders.fetchFirst(
+                                title = result.title,
+                                artist = result.artist,
+                                album = result.album,
+                                preferred = preferred,
+                            )
+                        } ?: preferredLyrics
+                    else -> preferredLyrics
+                }
             val geniusLyrics =
                 if (IS_PRIVATE_TOKEN_AVAILABLE) {
                     withContext(Dispatchers.IO) {
@@ -84,8 +111,10 @@ class RushRepository(
                         id = result.id,
                         title = result.title,
                         artists = result.artist,
-                        lyrics = lrcLibLyrics?.plainLyrics
-                            ?: providerLyrics?.plainLyrics ?: "",
+                        lyrics =
+                            if (preferred != null && preferred != Sources.LRCLIB)
+                                providerLyrics?.plainLyrics ?: lrcLibLyrics?.plainLyrics ?: ""
+                            else lrcLibLyrics?.plainLyrics ?: providerLyrics?.plainLyrics ?: "",
                         album = result.album,
                         sourceUrl = result.url,
                         artUrl = result.artUrl,
@@ -155,8 +184,9 @@ class RushRepository(
 
         // Provider chain results are appended after LRCLIB so the corrections
         // dialog can offer TTML/LRC alternatives from every source.
+        val preferred = lyricsPrefs.getPreferredProviderFlow().first()
         val providerResults = withContext(Dispatchers.IO) {
-            lyricsProviders.fetchAll(track, artist, null)
+            lyricsProviders.fetchAll(track, artist, null, preferred)
         }.map { provider -> provider.toCorrectionSearchResult(track, artist) }
 
         when (lrcResults) {
@@ -186,7 +216,11 @@ class RushRepository(
                         }
                     }
 
-                return Result.Success((searchResults + providerResults).distinct())
+                return Result.Success(
+                    if (preferred != null && preferred != Sources.LRCLIB)
+                        (providerResults + searchResults).distinct()
+                    else (searchResults + providerResults).distinct()
+                )
             }
 
             is Result.Error -> {
@@ -197,6 +231,12 @@ class RushRepository(
             }
         }
     }
+
+    override suspend fun getSpotifyCanvas(
+        title: String,
+        artist: String,
+        album: String?,
+    ): String? = withContext(Dispatchers.IO) { spotifyCanvasApi.fetchCanvasUrl(title, artist, album) }
 
     override suspend fun insertSong(song: Song) {
         localDao.insertSong(song.toSongEntity())

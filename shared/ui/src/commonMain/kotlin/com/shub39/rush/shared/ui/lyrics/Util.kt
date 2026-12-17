@@ -26,6 +26,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.toArgb
@@ -46,6 +47,7 @@ import com.shub39.rush.shared.ui.component.GradientVisualizer
 import com.shub39.rush.shared.ui.component.HypnoticVisualizer
 import com.shub39.rush.shared.ui.component.WaveVisualizer
 import com.shub39.rush.shared.ui.generateGradientColors
+import com.shub39.rush.shared.ui.lyrics.component.CanvasVideoBackground
 
 expect fun calculateGlowMultiplier(waveData: List<Byte>?): Float
 
@@ -227,6 +229,7 @@ fun LyricsAlignment.toTransformOrigin(): TransformOrigin {
 fun BoxScope.ApplyLyricsBackground(
     background: LyricsBackground,
     artUrl: String?,
+    canvasUrl: String? = null,
     cardBackground: Color,
     waveData: List<Byte>?,
     waveColors: WaveColors,
@@ -240,6 +243,22 @@ fun BoxScope.ApplyLyricsBackground(
             Box(
                 modifier =
                     Modifier.matchParentSize().background(color = cardBackground.copy(alpha = 0.5f))
+            )
+        }
+
+        SPOTIFY_CANVAS -> {
+            // Blurred album art stays underneath as the fallback while the
+            // Canvas video loads, and for songs that have no Canvas.
+            ArtFromUrl(imageUrl = artUrl, modifier = Modifier.blur(80.dp).matchParentSize())
+            if (canvasUrl != null) {
+                CanvasVideoBackground(
+                    url = canvasUrl,
+                    modifier = Modifier.matchParentSize().scale(1.25f).blur(60.dp),
+                )
+            }
+            Box(
+                modifier =
+                    Modifier.matchParentSize().background(color = cardBackground.copy(alpha = 0.45f))
             )
         }
 

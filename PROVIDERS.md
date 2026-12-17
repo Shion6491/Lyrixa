@@ -25,3 +25,17 @@ is unreliable without an account.
 All endpoints are unofficial/community APIs: expect breakage, rate limits, and
 occasional wrong matches. Title/artist matching is enforced where the API
 returns metadata (lrc.red, BiniLyrics, LyricsPlus, NetEase).
+
+## Preferred provider, timing offset, Spotify Canvas
+
+The lyrics customisation page has a preferred-provider selector: the chosen
+provider is tried before LRCLIB in `fetchSong` and listed first in
+`searchCorrections`; if it has no synced lyrics, the default chain still runs.
+The same page has a lyrics timing offset (-2000..+2000 ms, 50 ms steps);
+positive values show synced lyrics earlier.
+
+The "Spotify Canvas" background resolves the song's Canvas video through the
+public AuraMusic canvas service (`GET canvas.auramusic.site/api/canvas?song=&artist=&album=`),
+sending only title/artist/album, and plays it muted and blurred behind the
+lyrics with blurred album art as fallback. Only HTTPS MP4 URLs on
+`*.scdn.co` are accepted.

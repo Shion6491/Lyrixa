@@ -699,10 +699,28 @@ class LyricsProviders(
         petitLyrics,
     )
 
+    private fun orderedChain(preferred: Sources?): List<LyricsProviderClient> =
+        if (preferred == null) chain
+        else chain.sortedByDescending { it.source == preferred }
+
+    /** Fetches only the preferred provider, when it is one of the chain providers. */
+    suspend fun fetchPreferred(
+        title: String,
+        artist: String,
+        album: String?,
+        preferred: Sources?,
+    ): ProviderLyrics? =
+        chain.firstOrNull { it.source == preferred }?.fetch(title, artist, album)
+
     /** First provider result that carries synced (TTML or LRC) lyrics, else first plain. */
-    suspend fun fetchFirst(title: String, artist: String, album: String?): ProviderLyrics? {
+    suspend fun fetchFirst(
+        title: String,
+        artist: String,
+        album: String?,
+        preferred: Sources? = null,
+    ): ProviderLyrics? {
         var plainFallback: ProviderLyrics? = null
-        for (provider in chain) {
+        for (provider in orderedChain(preferred)) {
             val result = provider.fetch(title, artist, album) ?: continue
             if (result.ttmlLyrics != null || result.syncedLyrics != null) return result
             if (plainFallback == null && result.plainLyrics.isNotBlank()) plainFallback = result
@@ -710,7 +728,12 @@ class LyricsProviders(
         return plainFallback
     }
 
-    /** One result per provider that has a match, in chain order (for corrections UI). */
-    suspend fun fetchAll(title: String, artist: String, album: String?): List<ProviderLyrics> =
-        chain.mapNotNull { it.fetch(title, artist, album) }
+    /** One result per provider that has a match, preferred first (for corrections UI). */
+    suspend fun fetchAll(
+        title: String,
+        artist: String,
+        album: String?,
+        preferred: Sources? = null,
+    ): List<ProviderLyrics> =
+        orderedChain(preferred).mapNotNull { it.fetch(title, artist, album) }
 }
