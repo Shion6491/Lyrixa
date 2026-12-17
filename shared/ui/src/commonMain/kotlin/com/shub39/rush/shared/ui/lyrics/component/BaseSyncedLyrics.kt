@@ -123,7 +123,7 @@ fun <T> BaseSyncedLyrics(
                 animateDpAsState(
                     targetValue =
                         if (!state.blurSyncedLyrics || pauseAutoScroll) 0.dp
-                        else (abs(index - currentPlayingIndex) * 1.5f).coerceIn(0f..6f).dp,
+                        else (abs(index - currentPlayingIndex) * 3).coerceIn(0..10).dp,
                     animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                     label = "blur",
                 )
