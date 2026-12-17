@@ -343,7 +343,7 @@ fun LyricsPageContent(
                                                                         "song_art_${lyricsState.song.title}_${lyricsState.song.artists}",
                                                                         getImageBoundsTransform(),
                                                                     )
-                                                                    .size(80.dp)
+                                                                    .size(96.dp)
                                                                     .aspectRatio(1f)
                                                                     .clip(
                                                                         MaterialTheme.shapes.small
@@ -355,7 +355,7 @@ fun LyricsPageContent(
                                                 Text(
                                                     text = lyricsState.song.title,
                                                     style =
-                                                        MaterialTheme.typography.headlineMedium
+                                                        MaterialTheme.typography.headlineLarge
                                                             .copy(fontFamily = flexFontRounded()),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,

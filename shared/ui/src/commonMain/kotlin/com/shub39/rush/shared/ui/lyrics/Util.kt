@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.toArgb
@@ -313,6 +314,21 @@ fun BoxScope.ApplyLyricsBackground(
             )
         }
     }
+
+    // Muse's touch: a soft vignette so the background melts into the edges
+    // and the lyrics sit in a pool of light in the middle.
+    Box(
+        modifier =
+            Modifier.matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to cardBackground.copy(alpha = 0.55f),
+                        0.28f to Color.Transparent,
+                        0.72f to Color.Transparent,
+                        1f to cardBackground.copy(alpha = 0.65f),
+                    )
+                )
+    )
 }
 
 fun Song.toSongUi(): SongUi {
