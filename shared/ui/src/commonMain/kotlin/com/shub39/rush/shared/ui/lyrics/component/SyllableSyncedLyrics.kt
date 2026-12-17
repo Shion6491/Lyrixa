@@ -138,7 +138,7 @@ fun SyllableSyncedLyrics(
 
         val scale by
             animateFloatAsState(
-                targetValue = if (isCurrent) 1.05f else 0.94f,
+                targetValue = if (isCurrent) 1.08f else 0.92f,
                 animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 label = "scale",
             )
@@ -322,9 +322,19 @@ private fun SyllableWord(
     // The highlight sweeps through each word with a wide feathered gradient.
     val isHighlighted = currentTime >= wordStartTimeMs
     val isSinging = isCurrentLine && currentTime in wordStartTimeMs..wordEndTimeMs
-    // No pop or slide: the highlight flows across the words as a gradient.
-    val wordScale = 1f
-    val riseDp = 0f
+    // Immersive motion: the sung word lifts gently while the gradient flows.
+    val wordScale by
+        animateFloatAsState(
+            targetValue = if (isSinging) 1.04f else 1f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "wordScale",
+        )
+    val riseDp by
+        animateFloatAsState(
+            targetValue = if (isSinging) -4f else 0f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "wordRise",
+        )
     val glowAlpha by
         animateFloatAsState(
             targetValue =
@@ -393,7 +403,7 @@ private fun SyllableWord(
                     .drawWithContent {
                         drawContent()
                         if (animatedProgress > 0f) {
-                            val feather = 40.dp.toPx()
+                            val feather = 48.dp.toPx()
                             val x = (size.width + feather) * animatedProgress
                             drawRect(
                                 brush =
@@ -424,7 +434,7 @@ private fun SyllableWord(
                         if (animatedProgress > 0f) {
                             drawContent()
                             if (animatedProgress < 1f) {
-                                val feather = 40.dp.toPx()
+                                val feather = 48.dp.toPx()
                                 val x = (size.width + feather) * animatedProgress
                                 drawRect(
                                     brush =
