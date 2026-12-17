@@ -18,6 +18,7 @@ package com.shub39.rush.shared.ui.lyrics.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -137,7 +138,7 @@ fun SyllableSyncedLyrics(
 
         val scale by
             animateFloatAsState(
-                targetValue = if (isCurrent) 1f else 0.8f,
+                targetValue = if (isCurrent) 1f else 0.92f,
                 animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 label = "scale",
             )
@@ -311,32 +312,18 @@ private fun SyllableWord(
     val animatedProgress by
         animateFloatAsState(
             targetValue = wordProgress,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            animationSpec = tween(durationMillis = 120),
             label = "wordProgress",
         )
 
     // The glow follows the word being sung: strongest on the current word,
     // softer on words already sung in this line, none on upcoming words.
-    // Each word slides down into place from above as its turn comes.
+    // The highlight sweeps through each word with a wide feathered gradient.
     val isHighlighted = currentTime >= wordStartTimeMs
     val isSinging = isCurrentLine && currentTime in wordStartTimeMs..wordEndTimeMs
-    val wordScale by
-        animateFloatAsState(
-            targetValue =
-                when {
-                    isSinging -> 1.06f
-                    isHighlighted || scale != 1f -> 1f
-                    else -> 0.95f
-                },
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-            label = "wordScale",
-        )
-    val riseDp by
-        animateFloatAsState(
-            targetValue = if (isCurrentLine && !isHighlighted) -16f else 0f,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-            label = "wordRise",
-        )
+    // No pop or slide: the highlight flows across the words as a gradient.
+    val wordScale = 1f
+    val riseDp = 0f
     val glowAlpha by
         animateFloatAsState(
             targetValue =
@@ -405,7 +392,7 @@ private fun SyllableWord(
                     .drawWithContent {
                         drawContent()
                         if (animatedProgress > 0f) {
-                            val feather = 16.dp.toPx()
+                            val feather = 56.dp.toPx()
                             val x = (size.width + feather) * animatedProgress
                             drawRect(
                                 brush =
@@ -436,7 +423,7 @@ private fun SyllableWord(
                         if (animatedProgress > 0f) {
                             drawContent()
                             if (animatedProgress < 1f) {
-                                val feather = 16.dp.toPx()
+                                val feather = 56.dp.toPx()
                                 val x = (size.width + feather) * animatedProgress
                                 drawRect(
                                     brush =
