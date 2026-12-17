@@ -247,18 +247,21 @@ fun BoxScope.ApplyLyricsBackground(
         }
 
         SPOTIFY_CANVAS -> {
-            // Blurred album art stays underneath as the fallback while the
-            // Canvas video loads, and for songs that have no Canvas.
-            ArtFromUrl(imageUrl = artUrl, modifier = Modifier.blur(80.dp).matchParentSize())
             if (canvasUrl != null) {
                 CanvasVideoBackground(
                     url = canvasUrl,
-                    modifier = Modifier.matchParentSize().scale(1.25f).blur(60.dp),
+                    modifier = Modifier.matchParentSize().scale(1.15f).blur(28.dp),
+                )
+            } else {
+                // No Canvas for this song: lightly blurred artwork instead.
+                ArtFromUrl(
+                    imageUrl = artUrl,
+                    modifier = Modifier.matchParentSize().scale(1.1f).blur(24.dp),
                 )
             }
             Box(
                 modifier =
-                    Modifier.matchParentSize().background(color = cardBackground.copy(alpha = 0.45f))
+                    Modifier.matchParentSize().background(color = cardBackground.copy(alpha = 0.35f))
             )
         }
 
