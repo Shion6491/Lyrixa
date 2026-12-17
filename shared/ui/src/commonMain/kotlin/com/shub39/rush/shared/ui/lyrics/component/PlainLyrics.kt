@@ -111,7 +111,7 @@ fun PlainLyrics(
     fitOverlayClearance: Dp = 0.dp,
 ) {
     val song = (state.lyricsState as? LyricsState.Loaded)?.song ?: return
-    val items = if (state.source == Sources.LRCLIB) song.lyrics else song.geniusLyrics
+    val items = if (state.source == Sources.GENIUS) song.geniusLyrics else song.lyrics
     val nonEmptyItems = remember(items) { items?.filter { it.value.isNotBlank() } ?: emptyList() }
     val shouldAutoFetch =
         state.source == Sources.GENIUS &&
@@ -310,7 +310,7 @@ private fun PlainLyricsList(
                     }
                 }
 
-                Sources.LRCLIB -> {
+                else -> {
                     item(key = "lrclib_empty", contentType = "empty_state") {
                         Column(
                             modifier = Modifier.fillMaxWidth(),

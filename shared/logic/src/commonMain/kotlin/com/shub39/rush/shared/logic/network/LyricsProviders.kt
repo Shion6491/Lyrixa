@@ -1,0 +1,716 @@
+/*
+ * Copyright (C) 2026  Shubham Gorai
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.shub39.rush.shared.logic.network
+
+import com.shub39.rush.shared.core.enums.Sources
+import com.shub39.rush.shared.core.getMainArtist
+import com.shub39.rush.shared.core.getMainTitle
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.forms.submitForm
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.parameter
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.isSuccess
+import io.ktor.http.parameters
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import org.koin.core.annotation.Single
+
+/**
+ * Lyrics fetched from an external provider, normalized to the formats Rush stores.
+ *
+ * At most one of [ttmlLyrics] / [syncedLyrics] is normally set; [plainLyrics] is always
+ * derived when possible so the plain view and sharing keep working.
+ */
+data class ProviderLyrics(
+    val source: Sources,
+    val plainLyrics: String,
+    val syncedLyrics: String? = null,
+    val ttmlLyrics: String? = null,
+    val attribution: String? = null,
+)
+
+interface LyricsProviderClient {
+    val source: Sources
+
+    /** Returns null when the provider has no (confident) match or the request fails. */
+    suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics?
+}
+
+internal const val PROVIDER_USER_AGENT =
+    "Rush (https://github.com/Shion6491/Rush-lyrics-provider-expansion-ver)"
+
+internal fun providerHttpClient(): HttpClient = HttpClient {
+    install(HttpTimeout) {
+        socketTimeoutMillis = 15_000
+        requestTimeoutMillis = 15_000
+        connectTimeoutMillis = 15_000
+    }
+    expectSuccess = false
+}
+
+internal suspend fun <T> providerCall(block: suspend () -> T?): T? =
+    try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+internal val providerJson = Json {
+    isLenient = true
+    ignoreUnknownKeys = true
+}
+
+internal fun JsonObject.string(key: String): String? =
+    (this[key] as? JsonPrimitive)?.contentOrNull
+
+internal fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
+
+internal fun JsonObject.array(key: String): JsonArray? = this[key] as? JsonArray
+
+/** Format conversions shared by providers and covered by unit tests. */
+object LyricsFormat {
+    private val lrcTimestamp = Regex("""\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?]""")
+    private val qrcLine = Regex("""\[(\d+),(\d+)](.*)""")
+    private val qrcWord = Regex("""\((\d+),(\d+)\)""")
+    private val tagRegex = Regex("""<[^>]+>""")
+
+    fun normalize(value: String): String =
+        value.lowercase().filter { it.isLetterOrDigit() }
+
+    /** Loose title/artist match used to reject wrong-song results from search APIs. */
+    fun matches(wantedTitle: String, wantedArtist: String, title: String?, artist: String?): Boolean {
+        if (title.isNullOrBlank() || artist.isNullOrBlank()) return false
+        val wt = normalize(getMainTitle(wantedTitle))
+        val wa = normalize(getMainArtist(wantedArtist))
+        val t = normalize(getMainTitle(title))
+        val a = normalize(artist)
+        if (wt.isEmpty() || wa.isEmpty()) return false
+        val titleOk = t == wt || t.contains(wt) || wt.contains(t)
+        val artistOk = a.contains(wa) || wa.contains(a)
+        return titleOk && artistOk
+    }
+
+    fun lrcToPlain(lrc: String): String =
+        lrc.lineSequence()
+            .map { it.replace(lrcTimestamp, "").trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("[") }
+            .joinToString("\n")
+
+    fun isLrc(text: String): Boolean = lrcTimestamp.containsMatchIn(text)
+
+    /** Extracts plain text lines from TTML `<p>` elements. */
+    fun ttmlToPlain(ttml: String): String {
+        val pRegex = Regex("""(?s)<p\s[^>]*>(.*?)</p>""")
+        return pRegex.findAll(ttml)
+            .map { match ->
+                unescapeXml(match.groupValues[1].replace(tagRegex, "")).trim()
+            }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n")
+    }
+
+    fun isTtml(text: String): Boolean =
+        text.trimStart().startsWith("<") && text.contains("<tt") && text.contains("<p")
+
+    /** Converts QQ-style QRC (`[startMs,durMs]word(startMs,durMs)...`) to line LRC. */
+    fun qrcToLrc(qrc: String): String? {
+        val lines = qrc.lineSequence().mapNotNull { raw ->
+            val match = qrcLine.matchEntire(raw.trim()) ?: return@mapNotNull null
+            val startMs = match.groupValues[1].toLongOrNull() ?: return@mapNotNull null
+            val text = match.groupValues[3].replace(qrcWord, "").trim()
+            if (text.isEmpty()) null else formatLrcTimestamp(startMs) + text
+        }.toList()
+        return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
+    }
+
+    /**
+     * Converts PetitLyrics WSY XML to line LRC. WSY lines look like
+     * `<line><linetime starttime="1234"/><word><starttime>..</starttime><endtime>..</endtime><text>..</text></word>...</line>`
+     * with times in centiseconds in some payloads and milliseconds in others; values
+     * above one hour in centiseconds are treated as milliseconds.
+     */
+    fun wsyToLrc(wsy: String): String? {
+        val lineRegex = Regex("""(?s)<line>(.*?)</line>""")
+        val wordRegex = Regex("""(?s)<word>(.*?)</word>""")
+        val textRegex = Regex("""(?s)<text>(.*?)</text>""")
+        val startRegex = Regex("""<starttime>(\d+)</starttime>""")
+        val lines = lineRegex.findAll(wsy).mapNotNull { lineMatch ->
+            val body = lineMatch.groupValues[1]
+            val words = wordRegex.findAll(body).toList()
+            if (words.isEmpty()) return@mapNotNull null
+            val firstStart = words.firstNotNullOfOrNull {
+                startRegex.find(it.groupValues[1])?.groupValues?.get(1)?.toLongOrNull()
+            } ?: return@mapNotNull null
+            val text = words.joinToString("") {
+                unescapeXml(textRegex.find(it.groupValues[1])?.groupValues?.get(1) ?: "")
+            }.trim()
+            if (text.isEmpty()) return@mapNotNull null
+            val startMs = if (firstStart > 360_000) firstStart else firstStart * 10
+            formatLrcTimestamp(startMs) + text
+        }.toList()
+        return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
+    }
+
+    /** Converts YouTube timedtext json3 events to line LRC. */
+    fun youtubeJson3ToLrc(jsonText: String): String? {
+        val root = runCatching { providerJson.parseToJsonElement(jsonText).jsonObject }.getOrNull()
+            ?: return null
+        val events = root.array("events") ?: return null
+        val lines = events.mapNotNull { element ->
+            val event = element as? JsonObject ?: return@mapNotNull null
+            val startMs = (event["tStartMs"] as? JsonPrimitive)?.longOrNull
+                ?: return@mapNotNull null
+            val segs = event.array("segs") ?: return@mapNotNull null
+            val text = segs.joinToString("") { seg ->
+                (seg as? JsonObject)?.string("utf8") ?: ""
+            }.replace("\n", " ").trim()
+            if (text.isEmpty()) null else formatLrcTimestamp(startMs) + text
+        }
+        return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
+    }
+
+    fun formatLrcTimestamp(ms: Long): String {
+        val totalSeconds = ms / 1000
+        val minutes = totalSeconds / 60
+        val seconds = totalSeconds % 60
+        val centis = (ms % 1000) / 10
+        fun pad(v: Long) = v.toString().padStart(2, '0')
+        return "[${pad(minutes)}:${pad(seconds)}.${pad(centis)}]"
+    }
+
+    fun unescapeXml(text: String): String =
+        text.replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&apos;", "'")
+            .replace("&#39;", "'")
+            .replace("&amp;", "&")
+}
+
+/**
+ * lrc.red — Apple Music timings by recording.
+ * Search: `GET https://lrc.red/search.json?q=<title artist>`, then
+ * `GET https://lrc.red/s/{isrc}.ttml`. An identifying User-Agent is required by their terms,
+ * and displayed lyrics must credit lrc.red.
+ */
+@Single
+class LrcRedApi : LyricsProviderClient {
+    override val source = Sources.LRC_RED
+    private val client by lazy { providerHttpClient() }
+
+    override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? =
+        providerCall {
+            val query = "${getMainTitle(title)} ${getMainArtist(artist)}".trim()
+            val search = client.get("https://lrc.red/search.json") {
+                header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                parameter("q", query)
+            }
+            if (!search.status.isSuccess()) return@providerCall null
+            val hits = providerJson.parseToJsonElement(search.bodyAsText()).jsonObject
+                .array("hits") ?: return@providerCall null
+            val hit = hits.mapNotNull { it as? JsonObject }.firstOrNull { candidate ->
+                val isrc = candidate.string("isrc")
+                !isrc.isNullOrBlank() &&
+                    LyricsFormat.matches(title, artist, candidate.string("title"), candidate.string("artist"))
+            } ?: return@providerCall null
+            val isrc = hit.string("isrc")!!
+            val ttmlResponse = client.get("https://lrc.red/s/$isrc.ttml") {
+                header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+            }
+            if (!ttmlResponse.status.isSuccess()) return@providerCall null
+            val ttml = ttmlResponse.bodyAsText().trim()
+            if (!LyricsFormat.isTtml(ttml)) return@providerCall null
+            ProviderLyrics(
+                source = source,
+                plainLyrics = LyricsFormat.ttmlToPlain(ttml),
+                ttmlLyrics = ttml,
+                attribution = "Lyrics from lrc.red (https://lrc.red)",
+            )
+        }
+}
+
+/**
+ * BiniLyrics — Apple Music TTML matched on the recording.
+ * Lookup: `GET https://lyrics-api.binimum.org/?track=&artist=&album=&duration=`
+ * returns results with `lyricsUrl` (TTML), `timing_type`, and track metadata.
+ */
+@Single
+class BiniLyricsApi : LyricsProviderClient {
+    override val source = Sources.BINI_LYRICS
+    private val client by lazy { providerHttpClient() }
+
+    override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? =
+        providerCall {
+            val lookup = client.get("https://lyrics-api.binimum.org/") {
+                header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                parameter("track", getMainTitle(title))
+                parameter("artist", getMainArtist(artist))
+                album?.takeIf { it.isNotBlank() }?.let { parameter("album", it) }
+            }
+            if (!lookup.status.isSuccess()) return@providerCall null
+            val results = providerJson.parseToJsonElement(lookup.bodyAsText()).jsonObject
+                .array("results") ?: return@providerCall null
+            val match = results.mapNotNull { it as? JsonObject }
+                .filter {
+                    LyricsFormat.matches(
+                        title, artist,
+                        it.string("track_name"), it.string("artist_name"),
+                    )
+                }
+                .sortedByDescending { it.string("timing_type") == "word" }
+                .firstOrNull() ?: return@providerCall null
+            val url = match.string("lyricsUrl")?.takeIf { it.startsWith("https://") }
+                ?: return@providerCall null
+            val ttmlResponse = client.get(url) {
+                header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+            }
+            if (!ttmlResponse.status.isSuccess()) return@providerCall null
+            val ttml = ttmlResponse.bodyAsText().trim()
+            if (!LyricsFormat.isTtml(ttml)) return@providerCall null
+            ProviderLyrics(
+                source = source,
+                plainLyrics = LyricsFormat.ttmlToPlain(ttml),
+                ttmlLyrics = ttml,
+                attribution = "Lyrics from BiniLyrics",
+            )
+        }
+}
+
+/**
+ * BetterLyrics — syllable TTML via `GET https://api.betterlyrics.org/getLyrics?s=&a=&al=&d=`.
+ * Cached songs are served without a key; uncached queries currently require an
+ * `X-API-Key` the service is not issuing, so misses simply fall through the chain.
+ */
+@Single
+class BetterLyricsApi : LyricsProviderClient {
+    override val source = Sources.BETTER_LYRICS
+    private val client by lazy { providerHttpClient() }
+
+    override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? =
+        providerCall {
+            val response = client.get("https://api.betterlyrics.org/getLyrics") {
+                header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                parameter("s", getMainTitle(title))
+                parameter("a", getMainArtist(artist))
+                album?.takeIf { it.isNotBlank() }?.let { parameter("al", it) }
+            }
+            if (!response.status.isSuccess()) return@providerCall null
+            val body = response.bodyAsText().trim()
+            val ttml = extractTtml(body) ?: return@providerCall null
+            ProviderLyrics(
+                source = source,
+                plainLyrics = LyricsFormat.ttmlToPlain(ttml),
+                ttmlLyrics = ttml,
+                attribution = "Lyrics from BetterLyrics",
+            )
+        }
+
+    companion object {
+        /** The API returns raw TTML or JSON wrapping it in a `ttml`/`lyrics` field. */
+        fun extractTtml(body: String): String? {
+            if (LyricsFormat.isTtml(body)) return body
+            val root = runCatching { providerJson.parseToJsonElement(body).jsonObject }.getOrNull()
+                ?: return null
+            val candidate = root.string("ttml") ?: root.string("lyrics")
+                ?: root.obj("data")?.string("ttml") ?: root.obj("data")?.string("lyrics")
+            return candidate?.trim()?.takeIf { LyricsFormat.isTtml(it) }
+        }
+    }
+}
+
+/**
+ * BetterLyrics Portato — QQ Music karaoke (QRC) timings served through the BetterLyrics
+ * API at `GET https://api.betterlyrics.org/qq/getLyrics?s=&a=`. No direct QQ client.
+ * QRC is converted to line-synced LRC for storage.
+ */
+@Single
+class BetterLyricsPortatoApi : LyricsProviderClient {
+    override val source = Sources.BETTER_LYRICS_PORTATO
+    private val client by lazy { providerHttpClient() }
+
+    override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? =
+        providerCall {
+            val response = client.get("https://api.betterlyrics.org/qq/getLyrics") {
+                header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                parameter("s", getMainTitle(title))
+                parameter("a", getMainArtist(artist))
+                album?.takeIf { it.isNotBlank() }?.let { parameter("al", it) }
+            }
+            if (!response.status.isSuccess()) return@providerCall null
+            val body = response.bodyAsText().trim()
+            val qrc = extractLyricsText(body) ?: return@providerCall null
+            val lrc = LyricsFormat.qrcToLrc(qrc)
+                ?: qrc.takeIf { LyricsFormat.isLrc(it) }
+                ?: return@providerCall null
+            ProviderLyrics(
+                source = source,
+                plainLyrics = LyricsFormat.lrcToPlain(lrc),
+                syncedLyrics = lrc,
+                attribution = "Lyrics from BetterLyrics Portato",
+            )
+        }
+
+    companion object {
+        fun extractLyricsText(body: String): String? {
+            if (body.startsWith("[")) return body
+            val root = runCatching { providerJson.parseToJsonElement(body).jsonObject }.getOrNull()
+                ?: return null
+            return root.string("lyrics") ?: root.obj("data")?.string("lyrics")
+        }
+    }
+}
+
+/**
+ * LyricsPlus — syllable timings on community mirrors.
+ * `GET {mirror}/v1/ttml/get?title=&artist=&album=&duration=` returns JSON with `ttml`
+ * and `selectedSongMetadata`; metadata is checked to reject wrong-song matches.
+ */
+@Single
+class LyricsPlusApi : LyricsProviderClient {
+    override val source = Sources.LYRICS_PLUS
+    private val client by lazy { providerHttpClient() }
+
+    override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? =
+        providerCall {
+            for (mirror in MIRRORS) {
+                val result = fetchFromMirror(mirror, title, artist, album)
+                if (result != null) return@providerCall result
+            }
+            null
+        }
+
+    private suspend fun fetchFromMirror(
+        mirror: String,
+        title: String,
+        artist: String,
+        album: String?,
+    ): ProviderLyrics? = providerCall {
+        val response = client.get("$mirror/v1/ttml/get") {
+            header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+            parameter("title", getMainTitle(title))
+            parameter("artist", getMainArtist(artist))
+            album?.takeIf { it.isNotBlank() }?.let { parameter("album", it) }
+        }
+        if (!response.status.isSuccess()) return@providerCall null
+        val root = providerJson.parseToJsonElement(response.bodyAsText()).jsonObject
+        val metadata = root.obj("processingTime")?.obj("selectedSongMetadata")
+        if (metadata != null &&
+            !LyricsFormat.matches(title, artist, metadata.string("title"), metadata.string("artist"))
+        ) {
+            return@providerCall null
+        }
+        val ttml = root.string("ttml")?.trim()?.takeIf { LyricsFormat.isTtml(it) }
+            ?: return@providerCall null
+        ProviderLyrics(
+            source = source,
+            plainLyrics = LyricsFormat.ttmlToPlain(ttml),
+            ttmlLyrics = ttml,
+            attribution = "Lyrics from LyricsPlus",
+        )
+    }
+
+    companion object {
+        val MIRRORS = listOf(
+            "https://lyricsplus.binimum.org",
+            "https://lyricsplus.prjktla.my.id",
+            "https://lyricsplus.prjktla.workers.dev",
+            "https://lyricsplus.atomix.one",
+            "https://lyricsplus-seven.vercel.app",
+        )
+    }
+}
+
+/**
+ * Unison — community-synced lyrics.
+ * `GET https://unison.betterlyrics.org/lyrics?song=&artist=&album=` returns
+ * `{success, data:{lyrics, format, syncType, submitter}}`. Attribution to Unison and
+ * the submitter is required by their terms and is carried in [ProviderLyrics.attribution].
+ */
+@Single
+class UnisonApi : LyricsProviderClient {
+    override val source = Sources.UNISON
+    private val client by lazy { providerHttpClient() }
+
+    override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? =
+        providerCall {
+            val response = client.get("https://unison.betterlyrics.org/lyrics") {
+                header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                parameter("song", getMainTitle(title))
+                parameter("artist", getMainArtist(artist))
+                album?.takeIf { it.isNotBlank() }?.let { parameter("album", it) }
+            }
+            if (!response.status.isSuccess()) return@providerCall null
+            val root = providerJson.parseToJsonElement(response.bodyAsText()).jsonObject
+            if ((root["success"] as? JsonPrimitive)?.contentOrNull != "true") {
+                return@providerCall null
+            }
+            val data = root.obj("data") ?: return@providerCall null
+            val lyrics = data.string("lyrics")?.trim()?.takeIf { it.isNotEmpty() }
+                ?: return@providerCall null
+            val format = data.string("format")?.lowercase()
+            val submitter = data.obj("submitter")?.string("displayName")
+            val attribution = buildString {
+                append("Lyrics from Unison (https://unison.betterlyrics.org)")
+                if (!submitter.isNullOrBlank()) append(", submitted by $submitter")
+            }
+            when {
+                format == "ttml" || LyricsFormat.isTtml(lyrics) -> ProviderLyrics(
+                    source = source,
+                    plainLyrics = LyricsFormat.ttmlToPlain(lyrics),
+                    ttmlLyrics = lyrics,
+                    attribution = attribution,
+                )
+                format == "lrc" || LyricsFormat.isLrc(lyrics) -> ProviderLyrics(
+                    source = source,
+                    plainLyrics = LyricsFormat.lrcToPlain(lyrics),
+                    syncedLyrics = lyrics,
+                    attribution = attribution,
+                )
+                else -> ProviderLyrics(
+                    source = source,
+                    plainLyrics = lyrics,
+                    attribution = attribution,
+                )
+            }
+        }
+}
+
+/**
+ * YouTube captions — timed captions matched to a searched video, no API key.
+ * Searches youtube.com/results for the first video id, then reads
+ * `youtube.com/api/timedtext?v=<id>&lang=<ja|en>&fmt=json3`.
+ * Fragile by nature (consent walls / bot checks / auto-captions); failures fall through.
+ */
+@Single
+class YouTubeCaptionsApi : LyricsProviderClient {
+    override val source = Sources.YOUTUBE_CAPTIONS
+    private val client by lazy { providerHttpClient() }
+
+    override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? =
+        providerCall {
+            val query = "${getMainArtist(artist)} ${getMainTitle(title)} lyrics"
+            val searchPage = client.get("https://www.youtube.com/results") {
+                header(HttpHeaders.UserAgent, BROWSER_USER_AGENT)
+                header(HttpHeaders.AcceptLanguage, "ja,en;q=0.8")
+                parameter("search_query", query)
+            }
+            if (!searchPage.status.isSuccess()) return@providerCall null
+            val videoId = VIDEO_ID_REGEX.find(searchPage.bodyAsText())?.groupValues?.get(1)
+                ?: return@providerCall null
+            for (lang in listOf("ja", "en")) {
+                val captions = client.get("https://www.youtube.com/api/timedtext") {
+                    header(HttpHeaders.UserAgent, BROWSER_USER_AGENT)
+                    parameter("v", videoId)
+                    parameter("lang", lang)
+                    parameter("fmt", "json3")
+                }
+                if (!captions.status.isSuccess()) continue
+                val lrc = LyricsFormat.youtubeJson3ToLrc(captions.bodyAsText()) ?: continue
+                return@providerCall ProviderLyrics(
+                    source = source,
+                    plainLyrics = LyricsFormat.lrcToPlain(lrc),
+                    syncedLyrics = lrc,
+                    attribution = "Captions from YouTube (https://www.youtube.com/watch?v=$videoId)",
+                )
+            }
+            null
+        }
+
+    companion object {
+        const val BROWSER_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) " +
+                "Chrome/126.0 Mobile Safari/537.36"
+        val VIDEO_ID_REGEX = Regex(""""videoId":"([A-Za-z0-9_-]{11})"""")
+    }
+}
+
+/**
+ * NetEase Cloud Music — line-synced LRC.
+ * Search: `GET https://music.163.com/api/search/pc?s=&type=1`, lyrics:
+ * `GET https://music.163.com/api/song/lyric?id=&lv=-1&kv=-1&tv=-1`.
+ * The search endpoint sometimes demands phone verification depending on IP/region;
+ * failures fall through the chain.
+ */
+@Single
+class NetEaseApi : LyricsProviderClient {
+    override val source = Sources.NETEASE
+    private val client by lazy { providerHttpClient() }
+
+    override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? =
+        providerCall {
+            val search = client.get("https://music.163.com/api/search/pc") {
+                header(HttpHeaders.UserAgent, YouTubeCaptionsApi.BROWSER_USER_AGENT)
+                header(HttpHeaders.Referrer, "https://music.163.com/")
+                parameter("s", "${getMainArtist(artist)} ${getMainTitle(title)}")
+                parameter("type", "1")
+                parameter("limit", "10")
+            }
+            if (!search.status.isSuccess()) return@providerCall null
+            val songs = providerJson.parseToJsonElement(search.bodyAsText()).jsonObject
+                .obj("result")?.array("songs") ?: return@providerCall null
+            val song = songs.mapNotNull { it as? JsonObject }.firstOrNull { candidate ->
+                val artists = candidate.array("artists")
+                    ?.mapNotNull { (it as? JsonObject)?.string("name") }
+                    ?.joinToString(", ")
+                LyricsFormat.matches(title, artist, candidate.string("name"), artists)
+            } ?: return@providerCall null
+            val id = (song["id"] as? JsonPrimitive)?.longOrNull ?: return@providerCall null
+            val lyricResponse = client.get("https://music.163.com/api/song/lyric") {
+                header(HttpHeaders.UserAgent, YouTubeCaptionsApi.BROWSER_USER_AGENT)
+                header(HttpHeaders.Referrer, "https://music.163.com/")
+                parameter("id", id.toString())
+                parameter("lv", "-1")
+                parameter("kv", "-1")
+                parameter("tv", "-1")
+            }
+            if (!lyricResponse.status.isSuccess()) return@providerCall null
+            val lrc = providerJson.parseToJsonElement(lyricResponse.bodyAsText()).jsonObject
+                .obj("lrc")?.string("lyric")?.trim()
+                ?.takeIf { LyricsFormat.isLrc(it) }
+                ?: return@providerCall null
+            ProviderLyrics(
+                source = source,
+                plainLyrics = LyricsFormat.lrcToPlain(lrc),
+                syncedLyrics = lrc,
+                attribution = "Lyrics from NetEase Cloud Music",
+            )
+        }
+}
+
+/**
+ * PetitLyrics — Japanese word-synced (WSY) lyrics.
+ * `POST https://p0.petitlyrics.com/api/GetLyrics` (form: clientAppId, terminalType,
+ * lyricsType=3, key_title, key_artist, key_album) returns XML whose lyricsData is
+ * base64 WSY. The endpoint requires a registered clientAppId issued to an app;
+ * Rush does not ship one, so this provider stays disabled until [CLIENT_APP_ID] is
+ * filled with an ID registered for this fork. WSY parsing is implemented and tested.
+ */
+@Single
+class PetitLyricsApi : LyricsProviderClient {
+    override val source = Sources.PETIT_LYRICS
+    private val client by lazy { providerHttpClient() }
+
+    override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? {
+        if (CLIENT_APP_ID.isBlank()) return null
+        return providerCall {
+            val response = client.submitForm(
+                url = "https://p0.petitlyrics.com/api/GetLyrics",
+                formParameters = parameters {
+                    append("clientAppId", CLIENT_APP_ID)
+                    append("terminalType", "10")
+                    append("lyricsType", "3")
+                    append("key_title", getMainTitle(title))
+                    append("key_artist", getMainArtist(artist))
+                    append("key_album", album ?: "")
+                },
+            ) {
+                header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+            }
+            if (!response.status.isSuccess()) return@providerCall null
+            val wsy = extractWsy(response.bodyAsText()) ?: return@providerCall null
+            val lrc = LyricsFormat.wsyToLrc(wsy) ?: return@providerCall null
+            ProviderLyrics(
+                source = source,
+                plainLyrics = LyricsFormat.lrcToPlain(lrc),
+                syncedLyrics = lrc,
+                attribution = "Lyrics from PetitLyrics",
+            )
+        }
+    }
+
+    companion object {
+        /** Register an app with PetitLyrics and put its clientAppId here to enable. */
+        const val CLIENT_APP_ID = ""
+
+        @OptIn(ExperimentalEncodingApi::class)
+        fun extractWsy(xml: String): String? {
+            val data = Regex("""(?s)<lyricsData>(.*?)</lyricsData>""")
+                .find(xml)?.groupValues?.get(1)?.trim() ?: return null
+            if (data.contains("<wsy")) return data
+            val decoded = runCatching {
+                Base64.Default.decode(data).decodeToString()
+            }.getOrNull() ?: return null
+            return decoded.takeIf { it.contains("<wsy") || it.contains("<line>") }
+        }
+    }
+}
+
+/**
+ * Ordered fallback chain after LRCLIB: screenshot order first
+ * (lrc.red, BiniLyrics, BetterLyrics, Portato, LyricsPlus, Unison, YouTube captions),
+ * then NetEase and PetitLyrics.
+ *
+ * Musixmatch is intentionally not included: its desktop token flow
+ * (apic-desktop.musixmatch.com) is unofficial, rate-limited, and token issuance is
+ * unreliable without an account, so it would mostly add latency and breakage.
+ */
+@Single
+class LyricsProviders(
+    lrcRed: LrcRedApi,
+    biniLyrics: BiniLyricsApi,
+    betterLyrics: BetterLyricsApi,
+    portato: BetterLyricsPortatoApi,
+    lyricsPlus: LyricsPlusApi,
+    unison: UnisonApi,
+    youTubeCaptions: YouTubeCaptionsApi,
+    netEase: NetEaseApi,
+    petitLyrics: PetitLyricsApi,
+) {
+    val chain: List<LyricsProviderClient> = listOf(
+        lrcRed,
+        biniLyrics,
+        betterLyrics,
+        portato,
+        lyricsPlus,
+        unison,
+        youTubeCaptions,
+        netEase,
+        petitLyrics,
+    )
+
+    /** First provider result that carries synced (TTML or LRC) lyrics, else first plain. */
+    suspend fun fetchFirst(title: String, artist: String, album: String?): ProviderLyrics? {
+        var plainFallback: ProviderLyrics? = null
+        for (provider in chain) {
+            val result = provider.fetch(title, artist, album) ?: continue
+            if (result.ttmlLyrics != null || result.syncedLyrics != null) return result
+            if (plainFallback == null && result.plainLyrics.isNotBlank()) plainFallback = result
+        }
+        return plainFallback
+    }
+
+    /** One result per provider that has a match, in chain order (for corrections UI). */
+    suspend fun fetchAll(title: String, artist: String, album: String?): List<ProviderLyrics> =
+        chain.mapNotNull { it.fetch(title, artist, album) }
+}

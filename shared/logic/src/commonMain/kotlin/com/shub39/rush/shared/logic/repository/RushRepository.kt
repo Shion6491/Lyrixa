@@ -29,6 +29,8 @@ import com.shub39.rush.shared.logic.mappers.toSong
 import com.shub39.rush.shared.logic.mappers.toSongEntity
 import com.shub39.rush.shared.logic.network.GeniusApi
 import com.shub39.rush.shared.logic.network.LrcLibApi
+import com.shub39.rush.shared.logic.network.LyricsProviders
+import com.shub39.rush.shared.logic.network.ProviderLyrics
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +44,7 @@ class RushRepository(
     private val localDao: SongDao,
     private val geniusApi: GeniusApi,
     private val lrcLibApi: LrcLibApi,
+    private val lyricsProviders: LyricsProviders,
 ) : SongRepository {
     companion object {
         private const val TAG = "RushRepository"
@@ -53,6 +56,19 @@ class RushRepository(
                 withContext(Dispatchers.IO) {
                     lrcLibApi.getLrcLyrics(trackName = result.title, artistName = result.artist)
                 }
+            // LRCLIB first; when it has no synced lyrics, walk the provider chain
+            // (lrc.red, BiniLyrics, BetterLyrics, Portato, LyricsPlus, Unison,
+            // YouTube captions, NetEase, PetitLyrics) for TTML/LRC.
+            val providerLyrics =
+                if (lrcLibLyrics?.syncedLyrics == null) {
+                    withContext(Dispatchers.IO) {
+                        lyricsProviders.fetchFirst(
+                            title = result.title,
+                            artist = result.artist,
+                            album = result.album,
+                        )
+                    }
+                } else null
             val geniusLyrics =
                 if (IS_PRIVATE_TOKEN_AVAILABLE) {
                     withContext(Dispatchers.IO) {
@@ -68,13 +84,15 @@ class RushRepository(
                         id = result.id,
                         title = result.title,
                         artists = result.artist,
-                        lyrics = lrcLibLyrics?.plainLyrics ?: "",
+                        lyrics = lrcLibLyrics?.plainLyrics
+                            ?: providerLyrics?.plainLyrics ?: "",
                         album = result.album,
                         sourceUrl = result.url,
                         artUrl = result.artUrl,
                         geniusLyrics = geniusLyrics,
-                        syncedLyrics = lrcLibLyrics?.syncedLyrics,
-                        ttmlLyrics = null,
+                        syncedLyrics = lrcLibLyrics?.syncedLyrics
+                            ?: providerLyrics?.syncedLyrics,
+                        ttmlLyrics = providerLyrics?.ttmlLyrics,
                         dateAdded = Clock.System.now().epochSeconds,
                     )
                 )
@@ -135,6 +153,12 @@ class RushRepository(
 
         var searchResults = listOf<CorrectionSearchResult>()
 
+        // Provider chain results are appended after LRCLIB so the corrections
+        // dialog can offer TTML/LRC alternatives from every source.
+        val providerResults = withContext(Dispatchers.IO) {
+            lyricsProviders.fetchAll(track, artist, null)
+        }.map { provider -> provider.toCorrectionSearchResult(track, artist) }
+
         when (lrcResults) {
             is Result.Success -> {
                 lrcResults.data
@@ -162,10 +186,13 @@ class RushRepository(
                         }
                     }
 
-                return Result.Success(searchResults.distinct())
+                return Result.Success((searchResults + providerResults).distinct())
             }
 
             is Result.Error -> {
+                if (providerResults.isNotEmpty()) {
+                    return Result.Success(providerResults.distinct())
+                }
                 return Result.Error(error = lrcResults.error, message = lrcResults.message)
             }
         }
@@ -218,3 +245,30 @@ class RushRepository(
         localDao.deleteAllSongs()
     }
 }
+
+
+private fun ProviderLyrics.toCorrectionSearchResult(
+    track: String,
+    artist: String,
+): CorrectionSearchResult =
+    when {
+        ttmlLyrics != null ->
+            CorrectionSearchResult.SyllableSyncedLyricsSearchResult(
+                syllableSyncedLyrics = ttmlLyrics,
+                title = "$track (${source.displayName})",
+                artist = artist,
+            )
+        syncedLyrics != null ->
+            CorrectionSearchResult.LineSyncedLyricsSearchResult(
+                title = "$track (${source.displayName})",
+                artist = artist,
+                plainLyrics = plainLyrics,
+                lineSyncedLyrics = syncedLyrics,
+            )
+        else ->
+            CorrectionSearchResult.PlainLyricsSearchResult(
+                plainLyrics = plainLyrics,
+                title = "$track (${source.displayName})",
+                artist = artist,
+            )
+    }
