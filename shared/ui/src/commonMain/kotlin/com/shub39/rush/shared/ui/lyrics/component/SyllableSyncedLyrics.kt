@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -314,17 +315,36 @@ private fun SyllableWord(
             label = "wordProgress",
         )
 
-    // word highlighting design
+    // The glow follows the word being sung: strongest on the current word,
+    // softer on words already sung in this line, none on upcoming words.
+    // Each word also rises into place as its turn comes.
     val isHighlighted = currentTime >= wordStartTimeMs
+    val isSinging = isCurrentLine && currentTime in wordStartTimeMs..wordEndTimeMs
     val wordScale by
         animateFloatAsState(
-            targetValue = if (isHighlighted || scale != 1f) 1f else 0.95f,
+            targetValue =
+                when {
+                    isSinging -> 1.06f
+                    isHighlighted || scale != 1f -> 1f
+                    else -> 0.95f
+                },
             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "wordScale",
         )
+    val riseDp by
+        animateFloatAsState(
+            targetValue = if (isCurrentLine && !isHighlighted) 10f else 0f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "wordRise",
+        )
     val glowAlpha by
         animateFloatAsState(
-            targetValue = if (isHighlighted && isCurrentLine) 6f else 0f,
+            targetValue =
+                when {
+                    isSinging -> 7f
+                    isHighlighted && isCurrentLine -> 2.5f
+                    else -> 0f
+                },
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "glowAlpha",
         )
@@ -332,13 +352,21 @@ private fun SyllableWord(
     val baseTextStyle =
         MaterialTheme.typography.bodyLarge.copy(
             shadow =
-                if (isHighlighted && isCurrentLine)
-                    Shadow(
-                        color = textColor.copy(alpha = 0.9f),
-                        offset = Offset.Zero,
-                        blurRadius = 24f,
-                    )
-                else null,
+                when {
+                    isSinging ->
+                        Shadow(
+                            color = textColor.copy(alpha = 0.95f),
+                            offset = Offset.Zero,
+                            blurRadius = 30f,
+                        )
+                    isHighlighted && isCurrentLine ->
+                        Shadow(
+                            color = textColor.copy(alpha = 0.45f),
+                            offset = Offset.Zero,
+                            blurRadius = 16f,
+                        )
+                    else -> null
+                },
             fontSize = textPrefs.fontSize.sp,
             letterSpacing = textPrefs.letterSpacing.sp,
             lineHeight = textPrefs.lineHeight.sp,
@@ -361,7 +389,7 @@ private fun SyllableWord(
 
     Box(
         modifier =
-            Modifier.padding(horizontal = 4.dp).graphicsLayer {
+            Modifier.padding(horizontal = 4.dp).offset(y = riseDp.dp).graphicsLayer {
                 scaleX = wordScale
                 scaleY = wordScale
             }
