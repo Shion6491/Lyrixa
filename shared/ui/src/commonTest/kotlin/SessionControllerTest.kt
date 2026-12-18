@@ -32,10 +32,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 
 class SessionControllerTest {
-    private fun song(id: Long = 1L, lyrics: String = "line one\nline two", synced: String? = null) =
+    private fun song(
+        id: Long = 1L,
+        lyrics: String = "line one\nline two",
+        synced: String? = null,
+        ttml: String? = null,
+    ) =
         Song(
             id = id,
             title = "Title",
@@ -47,7 +53,7 @@ class SessionControllerTest {
             geniusLyrics = null,
             syncedLyrics = synced,
             dateAdded = 0,
-            ttmlLyrics = null,
+            ttmlLyrics = ttml,
         )
 
     private fun controller(repo: SongRepository, scope: kotlinx.coroutines.CoroutineScope) =
@@ -119,6 +125,46 @@ class SessionControllerTest {
         assertFalse(withoutSynced.state.value.syncedAvailable)
     }
 
+    @Test
+    fun `loadSaved shows synced lyrics when plain lyrics are empty`() = runTest {
+        val controller =
+            controller(
+                FakeRepo(songs = listOf(song(lyrics = "", ttml = SAMPLE_TTML))),
+                this,
+            )
+
+        controller.loadSaved(1L)
+
+        assertTrue(controller.state.value.sync)
+        assertTrue(controller.state.value.syncedAvailable)
+        assertEquals(Sources.LRCLIB, controller.state.value.source)
+    }
+
+    @Test
+    fun `correctLyrics with syllable lyrics switches to synced view`() = runTest {
+        val controller = controller(FakeRepo(songs = listOf(song(lyrics = ""))), this)
+        controller.loadSaved(1L)
+        assertFalse(controller.state.value.sync)
+
+        controller.correctLyrics(
+            1L,
+            CorrectionSearchResult.SyllableSyncedLyricsSearchResult(
+                syllableSyncedLyrics = SAMPLE_TTML,
+                plainLyrics = "Hello world",
+                title = "Title (LyricsPlus)",
+                artist = "Artist",
+            ),
+        )
+        advanceUntilIdle()
+
+        assertTrue(controller.state.value.sync)
+        assertTrue(controller.state.value.syncedAvailable)
+        assertNull(controller.state.value.error)
+        assertEquals(Sources.LRCLIB, controller.state.value.source)
+        assertEquals("Hello world", controller.state.value.song?.lyrics?.firstOrNull()?.value)
+        assertTrue(controller.state.value.song?.ttmlLyrics?.isNotEmpty() == true)
+    }
+
     private fun searchResult() =
         SearchResult(
             id = 9L,
@@ -130,7 +176,7 @@ class SessionControllerTest {
         )
 
     private class FakeRepo(
-        private val songs: List<Song> = emptyList(),
+        private var songs: List<Song> = emptyList(),
         private val fetchResult: Result<Song, SourceError> =
             Result.Success(
                 Song(
@@ -176,8 +222,39 @@ class SessionControllerTest {
 
         override suspend fun deleteSong(id: Long) = Unit
 
-        override suspend fun correctLyrics(id: Long, searchResult: CorrectionSearchResult) = Unit
+        override suspend fun correctLyrics(id: Long, searchResult: CorrectionSearchResult) {
+            songs =
+                songs.map { song ->
+                    if (song.id != id) song
+                    else
+                        when (searchResult) {
+                            is CorrectionSearchResult.PlainLyricsSearchResult ->
+                                song.copy(lyrics = searchResult.plainLyrics)
+                            is CorrectionSearchResult.LineSyncedLyricsSearchResult ->
+                                song.copy(
+                                    lyrics = searchResult.plainLyrics,
+                                    syncedLyrics = searchResult.lineSyncedLyrics,
+                                    ttmlLyrics = null,
+                                )
+                            is CorrectionSearchResult.SyllableSyncedLyricsSearchResult ->
+                                song.copy(
+                                    lyrics = searchResult.plainLyrics,
+                                    syncedLyrics = null,
+                                    ttmlLyrics = searchResult.syllableSyncedLyrics,
+                                )
+                        }
+                }
+        }
 
         override suspend fun deleteAllSongs() = Unit
+    }
+
+    private companion object {
+        const val SAMPLE_TTML =
+            "<tt><body><div>" +
+                "<p begin=\"00:00:01.000\" end=\"00:00:02.000\">" +
+                "<span begin=\"00:00:01.000\" end=\"00:00:01.500\">Hello</span> " +
+                "<span begin=\"00:00:01.600\" end=\"00:00:02.000\">world</span>" +
+                "</p></div></body></tt>"
     }
 }

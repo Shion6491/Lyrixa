@@ -349,6 +349,12 @@ class RushRepository(
             } ?: return false
         val ttml = syllable.ttmlLyrics ?: return false
         localDao.updateTTMLLyricsById(id, ttml)
+        // A song saved with no plain lyrics (e.g. LRCLIB had nothing) would
+        // otherwise keep showing the empty plain view even after TTML arrives.
+        val existing = runCatching { localDao.getSongById(id) }.getOrNull()
+        if (existing != null && existing.lyrics.isBlank() && syllable.plainLyrics.isNotBlank()) {
+            localDao.updatePlainLyricsById(id, syllable.plainLyrics)
+        }
         return true
     }
 
@@ -396,8 +402,12 @@ class RushRepository(
             is PlainLyricsSearchResult ->
                 localDao.updatePlainLyricsById(id, searchResult.plainLyrics)
 
-            is SyllableSyncedLyricsSearchResult ->
+            is SyllableSyncedLyricsSearchResult -> {
                 localDao.updateTTMLLyricsById(id, searchResult.syllableSyncedLyrics)
+                if (searchResult.plainLyrics.isNotBlank()) {
+                    localDao.updatePlainLyricsById(id, searchResult.plainLyrics)
+                }
+            }
         }
     }
 
@@ -424,6 +434,7 @@ private fun ProviderLyrics.toCorrectionSearchResult(
         ttmlLyrics != null ->
             CorrectionSearchResult.SyllableSyncedLyricsSearchResult(
                 syllableSyncedLyrics = ttmlLyrics,
+                plainLyrics = plainLyrics,
                 title = "$track (${source.displayName})",
                 artist = artist,
             )

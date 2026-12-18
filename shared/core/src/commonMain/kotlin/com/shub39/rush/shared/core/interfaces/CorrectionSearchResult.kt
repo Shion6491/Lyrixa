@@ -35,6 +35,7 @@ sealed interface CorrectionSearchResult {
 
     data class SyllableSyncedLyricsSearchResult(
         val syllableSyncedLyrics: String,
+        val plainLyrics: String = "",
         override val title: String,
         override val artist: String,
     ) : CorrectionSearchResult

@@ -135,11 +135,25 @@ class SessionController(
             repo.correctLyrics(id, searchResult)
 
             val song = repo.getSong(id).toSongUi()
+            val syncedAvailable = song.syncedLyrics != null || song.ttmlLyrics != null
 
             _state.update {
                 it.copy(
                     song = song,
-                    syncedAvailable = song.syncedLyrics != null || song.ttmlLyrics != null,
+                    error = null,
+                    source = Sources.LRCLIB,
+                    // Picking a synced correction must switch to the synced
+                    // view; otherwise a song with no plain lyrics keeps
+                    // showing the empty LRCLIB state after saving.
+                    sync =
+                        when (searchResult) {
+                            is CorrectionSearchResult.PlainLyricsSearchResult -> false
+                            is CorrectionSearchResult.LineSyncedLyricsSearchResult,
+                            is CorrectionSearchResult.SyllableSyncedLyricsSearchResult ->
+                                syncedAvailable
+                        },
+                    syncedAvailable = syncedAvailable,
+                    selectedLines = emptyMap(),
                 )
             }
         }
@@ -156,10 +170,16 @@ class SessionController(
             if (!found) return@launch
             if (_state.value.song?.id != id) return@launch
             val song = repo.getSong(id).toSongUi()
+            val syncedAvailable = song.syncedLyrics != null || song.ttmlLyrics != null
             _state.update {
                 it.copy(
                     song = song,
-                    syncedAvailable = song.syncedLyrics != null || song.ttmlLyrics != null,
+                    error = null,
+                    source =
+                        if (song.lyrics.isNotEmpty() || syncedAvailable) Sources.LRCLIB
+                        else it.source,
+                    sync = it.sync || (song.lyrics.isEmpty() && syncedAvailable),
+                    syncedAvailable = syncedAvailable,
                 )
             }
         }
@@ -203,15 +223,21 @@ class SessionController(
     private fun succeedLoad(request: Long, song: SongUi, autoSync: Boolean) {
         if (request != requestId) return
 
+        val syncedAvailable = song.syncedLyrics != null || song.ttmlLyrics != null
         _state.update {
             it.copy(
                 song = song,
                 isLoading = false,
                 loadingLabel = "",
                 error = null,
-                source = if (song.lyrics.isNotEmpty()) Sources.LRCLIB else Sources.GENIUS,
-                syncedAvailable = song.syncedLyrics != null || song.ttmlLyrics != null,
-                sync = autoSync && (song.syncedLyrics != null || song.ttmlLyrics != null),
+                source =
+                    if (song.lyrics.isNotEmpty() || syncedAvailable) Sources.LRCLIB
+                    else Sources.GENIUS,
+                syncedAvailable = syncedAvailable,
+                // With no plain lyrics there is nothing for the plain view
+                // to show, so fall through to synced lyrics even when the
+                // song was opened manually instead of via now playing.
+                sync = syncedAvailable && (autoSync || song.lyrics.isEmpty()),
                 selectedLines = emptyMap(),
             )
         }
