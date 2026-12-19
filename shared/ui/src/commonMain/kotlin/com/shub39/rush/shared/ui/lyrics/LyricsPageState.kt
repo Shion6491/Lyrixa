@@ -135,6 +135,9 @@ data class LyricsPageState(
 
     val canvasWifiOnly: Boolean
         get() = prefs.canvasWifiOnly
+
+    val liquidGlass: Boolean
+        get() = prefs.liquidGlass
 }
 
 sealed interface LyricsState {

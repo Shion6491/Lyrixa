@@ -403,7 +403,8 @@ fun LyricsPageContent(
                                                     Row(
                                                         modifier =
                                                             Modifier.padding(vertical = 8.dp)
-                                                                .drawBackdrop(
+                                                                .conditional(state.liquidGlass) {
+                                                                    drawBackdrop(
                                                                     backdrop = backdrop,
                                                                     shape = {
                                                                         RoundedCornerShape(50)
@@ -423,7 +424,8 @@ fun LyricsPageContent(
                                                                             )
                                                                         )
                                                                     },
-                                                                )
+                                                                    )
+                                                                }
                                                                 .animateContentSize()
                                                                 .horizontalScroll(
                                                                     rememberScrollState()

@@ -373,6 +373,19 @@ fun LazyListScope.lyricsCustomisationSettings(
                     )
                 },
             )
+            ListItemCard(shape = middleItemShape()) {
+                ListSelect(
+                    title = "UIスタイル",
+                    options = listOf(false, true),
+                    selected = state.liquidGlass,
+                    onSelectedChange = {
+                        onAction(LyricsPageAction.OnLiquidGlassChange(it))
+                    },
+                    labelProvider = {
+                        Text(text = if (it) "Liquid Glass" else "Material")
+                    },
+                )
+            }
             ListItemCard(shape = endItemShape()) {
                 ListSelect(
                     title = stringResource(Res.string.preferred_provider),

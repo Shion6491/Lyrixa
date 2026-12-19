@@ -182,6 +182,9 @@ class LyricsVM(
             is LyricsPageAction.OnCanvasWifiOnlyChange ->
                 viewModelScope.launch { lyricsPrefs.updateCanvasWifiOnly(action.enabled) }
 
+            is LyricsPageAction.OnLiquidGlassChange ->
+                viewModelScope.launch { lyricsPrefs.updateLiquidGlass(action.enabled) }
+
             LyricsPageAction.OnPauseOrResume ->
                 MediaListener.pauseOrResume(_playbackInfo.value.speed == 0f)
 

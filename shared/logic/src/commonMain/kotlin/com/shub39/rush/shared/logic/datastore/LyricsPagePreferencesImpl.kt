@@ -60,6 +60,7 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
         private val lyricsOffsetMs = intPreferencesKey("lyrics_offset_ms")
         private val preferredProvider = stringPreferencesKey("preferred_provider")
         private val canvasWifiOnly = booleanPreferencesKey("canvas_wifi_only")
+        private val liquidGlass = booleanPreferencesKey("liquid_glass")
     }
 
     override suspend fun reset() {
@@ -96,7 +97,8 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
                     lyricsOffsetMs = (prefs[lyricsOffsetMs] ?: 0).coerceIn(-2000, 2000),
                     preferredProvider =
                         prefs[preferredProvider]?.let { valueOfOrNull<Sources>(it) },
-                    canvasWifiOnly = prefs[canvasWifiOnly] ?: true
+                    canvasWifiOnly = prefs[canvasWifiOnly] ?: true,
+                    liquidGlass = prefs[liquidGlass] ?: true
                 )
             }
 
@@ -174,6 +176,13 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
 
     override suspend fun updateCanvasWifiOnly(enabled: Boolean) {
         dataStore.edit { it[canvasWifiOnly] = enabled }
+
+    override fun getLiquidGlassFlow(): Flow<Boolean> =
+        dataStore.data.map { it[liquidGlass] ?: true }
+
+    override suspend fun updateLiquidGlass(enabled: Boolean) {
+        dataStore.edit { it[liquidGlass] = enabled }
+    }
     }
 
     override fun getFullScreenFlow(): Flow<Boolean> =
