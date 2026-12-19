@@ -112,7 +112,7 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
 
     override fun onLoadChildren(
         parentId: String,
-        result: Result<MutableList<MediaBrowserCompat.MediaItem>>,
+        result: MediaBrowserServiceCompat.Result<MutableList<MediaBrowserCompat.MediaItem>>,
     ) {
         val item =
             MediaBrowserCompat.MediaItem(
