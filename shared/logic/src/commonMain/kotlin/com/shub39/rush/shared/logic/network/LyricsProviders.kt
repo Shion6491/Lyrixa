@@ -740,7 +740,6 @@ class PetitLyricsApi : LyricsProviderClient {
  * (apic-desktop.musixmatch.com) is unofficial, rate-limited, and token issuance is
  * unreliable without an account, so it would mostly add latency and breakage.
  */
-@Single
 /**
  * Kugou — line-synced LRC. Search by keyword for the song hash, then the
  * lyrics candidate download returns base64 LRC. The search endpoint only
@@ -871,6 +870,7 @@ class QQMusicApi : LyricsProviderClient {
         }
 }
 
+@Single
 class LyricsProviders(
     private val lrcRed: LrcRedApi,
     biniLyrics: BiniLyricsApi,
