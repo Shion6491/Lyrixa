@@ -76,6 +76,8 @@ import com.shub39.rush.shared.ui.theme.flexFontEmphasis
 import com.shub39.rush.shared.ui.toFontRes
 import com.shub39.rush.shared.ui.toFullName
 import com.shub39.rush.shared.ui.toStringRes
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -251,6 +253,15 @@ fun LookAndFeelPage(
                                 colors = listItemColors(),
                             )
 
+                            val fontPicker =
+                                rememberFilePickerLauncher(
+                                    type = FileKitType.File(listOf("ttf", "otf"))
+                                ) { file ->
+                                    if (file != null) {
+                                        onAction(SettingsPageAction.OnCustomFontPicked(file))
+                                    }
+                                }
+
                             FlowRow(
                                 modifier =
                                     Modifier.fillParentMaxWidth()
@@ -279,6 +290,22 @@ fun LookAndFeelPage(
                                 )
                             }
                         }
+
+                        ListItem(
+                            content = { Text(text = "カスタムフォントを取り込む") },
+                            supportingContent = {
+                                Text(
+                                    text =
+                                        state.theme.customFontName
+                                            ?: ".ttf / .otf ファイルを選択"
+                                )
+                            },
+                            trailingContent = {
+                                Button(onClick = { fontPicker.launch() }) { Text("選択") }
+                            },
+                            colors = listItemColors(),
+                            modifier = Modifier.clip(middleItemShape()),
+                        )
 
                         if (!state.theme.materialTheme) {
                             // amoled switch

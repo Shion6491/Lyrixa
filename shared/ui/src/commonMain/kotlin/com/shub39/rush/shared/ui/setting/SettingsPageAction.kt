@@ -34,6 +34,8 @@ sealed interface SettingsPageAction {
 
     data class OnFontChange(val fonts: Fonts) : SettingsPageAction
 
+    data class OnCustomFontPicked(val file: PlatformFile) : SettingsPageAction
+
     data class OnProgressiveBlurChange(val pref: Boolean) : SettingsPageAction
 
     data object OnDeleteSongs : SettingsPageAction

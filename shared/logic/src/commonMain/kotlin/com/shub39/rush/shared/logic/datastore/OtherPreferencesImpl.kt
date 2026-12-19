@@ -55,6 +55,8 @@ class OtherPreferencesImpl(private val datastore: DataStore<Preferences>) : Othe
         private val selectedFont = stringPreferencesKey("font")
         private val rushMode = booleanPreferencesKey("rush_mode_enabled")
         private val progressiveBlur = booleanPreferencesKey("progressive_blur")
+        private val customFontPath = stringPreferencesKey("custom_font_path")
+        private val customFontName = stringPreferencesKey("custom_font_name")
     }
 
     override fun getRushModeFlow(): Flow<Boolean> =
@@ -129,6 +131,18 @@ class OtherPreferencesImpl(private val datastore: DataStore<Preferences>) : Othe
 
     override suspend fun updateFonts(font: Fonts) {
         datastore.edit { settings -> settings[selectedFont] = font.name }
+    }
+
+    override fun getCustomFontFlow(): Flow<Pair<String?, String?>> =
+        datastore.data.map { prefs -> prefs[customFontPath] to prefs[customFontName] }
+
+    override suspend fun updateCustomFont(path: String?, name: String?) {
+        datastore.edit { settings ->
+            if (path == null) settings.remove(customFontPath)
+            else settings[customFontPath] = path
+            if (name == null) settings.remove(customFontName)
+            else settings[customFontName] = name
+        }
     }
 
     override fun getProgressiveBlurFlow(): Flow<Boolean> =

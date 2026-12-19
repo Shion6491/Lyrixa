@@ -53,6 +53,10 @@ interface OtherPreferences {
 
     suspend fun updateFonts(font: Fonts)
 
+    fun getCustomFontFlow(): Flow<Pair<String?, String?>>
+
+    suspend fun updateCustomFont(path: String?, name: String?)
+
     fun getRushModeFlow(): Flow<Boolean>
 
     suspend fun updateRushMode(enabled: Boolean)

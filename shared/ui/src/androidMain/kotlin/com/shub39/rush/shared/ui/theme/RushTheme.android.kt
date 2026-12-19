@@ -64,7 +64,14 @@ actual fun RushTheme(theme: Theme, content: @Composable (() -> Unit)) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme.lyrixa(isDark),
             motionScheme = MotionScheme.expressive(),
-            typography = provideTypography(theme.font.toFontRes()),
+            typography =
+                if (theme.font == com.shub39.rush.shared.core.enums.Fonts.CUSTOM) {
+                    theme.customFontPath?.let { loadCustomFontFamily(it) }
+                        ?.let { provideTypography(it) }
+                        ?: provideTypography(theme.font.toFontRes())
+                } else {
+                    provideTypography(theme.font.toFontRes())
+                },
             content = content,
         )
     }

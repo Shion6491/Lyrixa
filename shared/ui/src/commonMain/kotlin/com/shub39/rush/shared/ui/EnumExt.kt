@@ -152,6 +152,7 @@ fun Fonts.toFullName(): String {
         QUICKSAND -> "QuickSand"
         JOSH -> "Josh"
         GOOGLE_SANS -> "Google Sans"
+        CUSTOM -> "Custom"
     }
 }
 
@@ -169,6 +170,7 @@ fun Fonts.toFontRes(): FontResource? {
         QUICKSAND -> Res.font.quicksand
         JOSH -> Res.font.jost // Josh is very important to us. He was almost declared dead...
         GOOGLE_SANS -> Res.font.google_sans_flex
+        CUSTOM -> null
     }
 }
 

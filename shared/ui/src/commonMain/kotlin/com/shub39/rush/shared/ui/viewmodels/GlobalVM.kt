@@ -82,17 +82,20 @@ class GlobalVM(
             viewModelScope.launch {
                 combine(
                         otherPreferences.getFontFlow(),
+                        otherPreferences.getCustomFontFlow(),
                         otherPreferences.getPaletteStyle(),
                         otherPreferences.getSeedColorFlow(),
                         otherPreferences.getAmoledPrefFlow(),
                         otherPreferences.getAppThemePrefFlow(),
-                    ) { font, style, seedColor, withAmoled, theme ->
+                    ) { font, customFont, style, seedColor, withAmoled, theme ->
                         _state.update {
                             it.copy(
                                 theme =
                                     it.theme.copy(
                                         appTheme = theme,
                                         font = font,
+                                        customFontPath = customFont.first,
+                                        customFontName = customFont.second,
                                         style = style,
                                         seedColor = seedColor,
                                         withAmoled = withAmoled,

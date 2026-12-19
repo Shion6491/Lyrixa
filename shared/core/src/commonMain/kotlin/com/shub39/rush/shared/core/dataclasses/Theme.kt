@@ -43,5 +43,7 @@ data class Theme(
     val style: PaletteStyle = PaletteStyle.TONALSPOT,
     val materialTheme: Boolean = false,
     val font: Fonts = Fonts.FIGTREE,
+    val customFontPath: String? = null,
+    val customFontName: String? = null,
     val isProgressiveBlurEnabled: Boolean = defaultProgressiveBlurEnabled(),
 )

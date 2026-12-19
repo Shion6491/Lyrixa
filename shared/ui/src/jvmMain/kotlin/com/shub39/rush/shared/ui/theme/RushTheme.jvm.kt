@@ -43,7 +43,14 @@ actual fun RushTheme(theme: Theme, content: @Composable (() -> Unit)) {
             isDark = isDark,
             isAmoled = theme.withAmoled,
             style = theme.style.toMPaletteStyle(),
-            typography = provideTypography(theme.font.toFontRes()),
+            typography =
+                if (theme.font == com.shub39.rush.shared.core.enums.Fonts.CUSTOM) {
+                    theme.customFontPath?.let { loadCustomFontFamily(it) }
+                        ?.let { provideTypography(it) }
+                        ?: provideTypography(theme.font.toFontRes())
+                } else {
+                    provideTypography(theme.font.toFontRes())
+                },
         ) {
             MaterialTheme(
                 colorScheme = MaterialTheme.colorScheme.lyrixa(isDark),
