@@ -162,12 +162,7 @@ fun LrcCorrectDialog(
                                             is PlainLyricsSearchResult -> Res.string.plain_lyrics
 
                                             is SyllableSyncedLyricsSearchResult ->
-                                                if (
-                                                    com.shub39.rush.shared.core.util.TTMLParser
-                                                        .hasWordTiming(result.syllableSyncedLyrics)
-                                                )
-                                                    Res.string.syllable_synced_lyrics
-                                                else Res.string.line_synced_lyrics
+                                                Res.string.syllable_synced_lyrics
                                         }
                                     ),
                                 style = MaterialTheme.typography.labelSmall,

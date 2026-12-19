@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -146,29 +147,26 @@ actual fun ColumnScope.PaletteStylePicker(
                             style = style.toMPaletteStyle(),
                         )
 
-                    Row(
-                        modifier =
-                            Modifier.size(width = 64.dp, height = 20.dp)
-                                .clip(MaterialTheme.shapes.extraSmall)
+                    Column(
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(vertical = 4.dp),
                     ) {
-                        listOf(
-                                scheme.primary,
-                                scheme.primaryContainer,
-                                scheme.onPrimary,
-                                scheme.secondary,
-                                scheme.secondaryContainer,
-                                scheme.onSecondary,
-                                scheme.tertiary,
-                                scheme.tertiaryContainer,
-                                scheme.onTertiary,
-                                scheme.surface,
-                                scheme.onSurface,
-                            )
-                            .forEach { color ->
+                        Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+                            listOf(scheme.primary, scheme.secondary, scheme.tertiary).forEach { color ->
                                 Box(
-                                    modifier = Modifier.weight(1f).fillMaxHeight().background(color)
+                                    modifier =
+                                        Modifier.size(22.dp)
+                                            .clip(CircleShape)
+                                            .background(color)
                                 )
                             }
+                        }
+                        Text(
+                            text = style.toString().lowercase()
+                                .replaceFirstChar { it.titlecase() },
+                            style = MaterialTheme.typography.labelSmall,
+                        )
                     }
                 },
             )

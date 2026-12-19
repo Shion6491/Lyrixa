@@ -25,21 +25,25 @@ import androidx.compose.ui.graphics.Color
  * Applied on top of the generated scheme so light/dark mode, AMOLED and font choices keep
  * working, while the surfaces and accents always read as Lyrixa.
  */
-fun ColorScheme.lyrixa(isDark: Boolean): ColorScheme =
-    if (isDark) {
+fun ColorScheme.lyrixa(isDark: Boolean, seedColor: Int = 0xFFFFFF): ColorScheme {
+    // A chosen seed color drives the accents through the generated scheme;
+    // the default white seed keeps Lyrixa's cyan/violet identity. Surfaces
+    // always stay deep navy / silver.
+    val useSeed = seedColor != 0xFFFFFF && seedColor != 0xFF000000
+    return if (isDark) {
         copy(
-            primary = Color(0xFF67E8F9),
-            onPrimary = Color(0xFF062A33),
-            primaryContainer = Color(0xFF0E3A4A),
-            onPrimaryContainer = Color(0xFFCFFAFE),
-            secondary = Color(0xFFA5B4FC),
-            onSecondary = Color(0xFF1E1B4B),
-            secondaryContainer = Color(0xFF2A2A5E),
-            onSecondaryContainer = Color(0xFFE0E7FF),
-            tertiary = Color(0xFFC4B5FD),
-            onTertiary = Color(0xFF2E1065),
-            tertiaryContainer = Color(0xFF3B2A6B),
-            onTertiaryContainer = Color(0xFFEDE9FE),
+            primary = if (useSeed) primary else Color(0xFF67E8F9),
+            onPrimary = if (useSeed) onPrimary else Color(0xFF062A33),
+            primaryContainer = if (useSeed) primaryContainer else Color(0xFF0E3A4A),
+            onPrimaryContainer = if (useSeed) onPrimaryContainer else Color(0xFFCFFAFE),
+            secondary = if (useSeed) secondary else Color(0xFFA5B4FC),
+            onSecondary = if (useSeed) onSecondary else Color(0xFF1E1B4B),
+            secondaryContainer = if (useSeed) secondaryContainer else Color(0xFF2A2A5E),
+            onSecondaryContainer = if (useSeed) onSecondaryContainer else Color(0xFFE0E7FF),
+            tertiary = if (useSeed) tertiary else Color(0xFFC4B5FD),
+            onTertiary = if (useSeed) onTertiary else Color(0xFF2E1065),
+            tertiaryContainer = if (useSeed) tertiaryContainer else Color(0xFF3B2A6B),
+            onTertiaryContainer = if (useSeed) onTertiaryContainer else Color(0xFFEDE9FE),
             background = Color(0xFF050914),
             onBackground = Color(0xFFE6EDF7),
             surface = Color(0xFF070D1C),
@@ -61,18 +65,18 @@ fun ColorScheme.lyrixa(isDark: Boolean): ColorScheme =
         )
     } else {
         copy(
-            primary = Color(0xFF0369A1),
+            primary = if (useSeed) primary else Color(0xFF0369A1),
             onPrimary = Color.White,
-            primaryContainer = Color(0xFFCFFAFE),
-            onPrimaryContainer = Color(0xFF083344),
-            secondary = Color(0xFF4F46E5),
+            primaryContainer = if (useSeed) primaryContainer else Color(0xFFCFFAFE),
+            onPrimaryContainer = if (useSeed) onPrimaryContainer else Color(0xFF083344),
+            secondary = if (useSeed) secondary else Color(0xFF4F46E5),
             onSecondary = Color.White,
-            secondaryContainer = Color(0xFFE0E7FF),
-            onSecondaryContainer = Color(0xFF1E1B4B),
-            tertiary = Color(0xFF7C3AED),
+            secondaryContainer = if (useSeed) secondaryContainer else Color(0xFFE0E7FF),
+            onSecondaryContainer = if (useSeed) onSecondaryContainer else Color(0xFF1E1B4B),
+            tertiary = if (useSeed) tertiary else Color(0xFF7C3AED),
             onTertiary = Color.White,
-            tertiaryContainer = Color(0xFFEDE9FE),
-            onTertiaryContainer = Color(0xFF2E1065),
+            tertiaryContainer = if (useSeed) tertiaryContainer else Color(0xFFEDE9FE),
+            onTertiaryContainer = if (useSeed) onTertiaryContainer else Color(0xFF2E1065),
             background = Color(0xFFF2F6FC),
             onBackground = Color(0xFF0B1B33),
             surface = Color(0xFFF7FAFF),
@@ -92,4 +96,4 @@ fun ColorScheme.lyrixa(isDark: Boolean): ColorScheme =
             surfaceContainerHigh = Color(0xFFDCE7F5),
             surfaceContainerHighest = Color(0xFFCFDEF2),
         )
-    }
+    }}

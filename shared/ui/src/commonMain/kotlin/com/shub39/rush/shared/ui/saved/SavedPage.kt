@@ -217,6 +217,7 @@ private fun WideSavedPage(
 ) {
     val sidebarWidth = LocalWindowSizeClass.current.getSidebarWidth()
     val backdrop = rememberLayerBackdrop()
+    val glassTint = MaterialTheme.colorScheme.surfaceContainerHigh
 
     Scaffold { paddingValues ->
         Row(modifier = Modifier.fillMaxSize()) {
@@ -258,7 +259,7 @@ private fun WideSavedPage(
                                                                 lens(16.dp.toPx(), 32.dp.toPx())
                                                             },
                                                             onDrawSurface = {
-                                                                drawRect(Color.White.copy(alpha = state.liquidGlassAlpha))
+                                                                drawRect(glassTint.copy(alpha = state.liquidGlassAlpha))
                                                             },
                                                         )
                                                     }
@@ -294,6 +295,7 @@ private fun CompactSavedPage(
     var showBottomBar by remember { mutableStateOf(true) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val backdrop = rememberLayerBackdrop()
+    val glassTint = MaterialTheme.colorScheme.surfaceContainerHigh
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -342,7 +344,7 @@ private fun CompactSavedPage(
                                                 lens(16.dp.toPx(), 32.dp.toPx())
                                             },
                                             onDrawSurface = {
-                                                drawRect(Color.White.copy(alpha = state.liquidGlassAlpha))
+                                                drawRect(glassTint.copy(alpha = state.liquidGlassAlpha))
                                             },
                                         )
                                     }
@@ -418,7 +420,7 @@ private fun CompactSavedPage(
                                                             lens(16.dp.toPx(), 32.dp.toPx())
                                                         },
                                                         onDrawSurface = {
-                                                            drawRect(Color.White.copy(alpha = state.liquidGlassAlpha))
+                                                            drawRect(glassTint.copy(alpha = state.liquidGlassAlpha))
                                                         },
                                                     )
                                                 }

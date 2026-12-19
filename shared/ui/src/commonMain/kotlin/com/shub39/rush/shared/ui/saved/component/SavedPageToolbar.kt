@@ -73,6 +73,7 @@ fun SavedPageToolbar(
                 nowPlaying = state.nowPlaying,
                 colors = state.extractedColors,
                 onClick = onNavigateToLyrics,
+                transparent = state.liquidGlass,
                 modifier = Modifier.weight(1f),
             )
         }

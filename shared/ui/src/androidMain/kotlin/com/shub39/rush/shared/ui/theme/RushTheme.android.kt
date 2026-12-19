@@ -62,7 +62,7 @@ actual fun RushTheme(theme: Theme, content: @Composable (() -> Unit)) {
 
     CompositionLocalProvider(LocalProgressiveBlurEnabled provides theme.isProgressiveBlurEnabled) {
         MaterialExpressiveTheme(
-            colorScheme = colorScheme.lyrixa(isDark),
+            colorScheme = colorScheme.lyrixa(isDark, theme.seedColor),
             motionScheme = MotionScheme.expressive(),
             typography =
                 if (theme.font == com.shub39.rush.shared.core.enums.Fonts.CUSTOM) {
