@@ -50,6 +50,7 @@ import com.shub39.rush.shared.ui.component.HypnoticVisualizer
 import com.shub39.rush.shared.ui.component.WaveVisualizer
 import com.shub39.rush.shared.ui.generateGradientColors
 import com.shub39.rush.shared.ui.lyrics.component.CanvasVideoBackground
+import com.shub39.rush.shared.ui.lyrics.component.rememberIsWifiConnected
 
 expect fun calculateGlowMultiplier(waveData: List<Byte>?): Float
 
@@ -255,7 +256,9 @@ fun BoxScope.ApplyLyricsBackground(
         }
 
         SPOTIFY_CANVAS -> {
-            if (canvasUrl != null) {
+            // Stream the Canvas video only on Wi-Fi; on mobile data show the
+            // cover art instead so the loop does not eat the data plan.
+            if (canvasUrl != null && rememberIsWifiConnected()) {
                 CanvasVideoBackground(
                     url = canvasUrl,
                     modifier =
@@ -264,7 +267,7 @@ fun BoxScope.ApplyLyricsBackground(
                             .blur(28.dp, BlurredEdgeTreatment.Unbounded),
                 )
             } else {
-                // No Canvas for this song: lightly blurred artwork instead.
+                // No Canvas for this song, or on mobile data: lightly blurred artwork.
                 ArtFromUrl(
                     imageUrl = artUrl,
                     modifier =
