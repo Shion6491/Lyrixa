@@ -359,6 +359,20 @@ fun LazyListScope.lyricsCustomisationSettings(
                     valueRange = -2000f..2000f,
                 )
             }
+            ListItem(
+                colors = listItemColors(),
+                modifier = Modifier.clip(middleItemShape()),
+                content = { Text(text = stringResource(Res.string.canvas_wifi_only)) },
+                supportingContent = { Text(text = stringResource(Res.string.canvas_wifi_only_desc)) },
+                trailingContent = {
+                    ExpressiveSwitch(
+                        checked = state.canvasWifiOnly,
+                        onCheckedChange = {
+                            onAction(LyricsPageAction.OnCanvasWifiOnlyChange(it))
+                        },
+                    )
+                },
+            )
             ListItemCard(shape = endItemShape()) {
                 ListSelect(
                     title = stringResource(Res.string.preferred_provider),

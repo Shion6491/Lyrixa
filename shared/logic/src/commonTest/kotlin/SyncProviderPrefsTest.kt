@@ -74,6 +74,18 @@ class SyncProviderPrefsTest {
     }
 
     @Test
+    fun canvasWifiOnlyDefaultsToTrueAndCanBeTurnedOff() = runBlocking {
+        val prefs = LyricsPagePreferencesImpl(InMemoryDataStore())
+
+        assertTrue(prefs.getCanvasWifiOnlyFlow().first())
+        assertTrue(prefs.getPreferencesFlow().first().canvasWifiOnly)
+
+        prefs.updateCanvasWifiOnly(false)
+        assertFalse(prefs.getCanvasWifiOnlyFlow().first())
+        assertFalse(prefs.getPreferencesFlow().first().canvasWifiOnly)
+    }
+
+    @Test
     fun canvasUrlMustBeSpotifyCdnMp4() {
         assertTrue(
             SpotifyCanvasApi.isSpotifyCanvasUrl(

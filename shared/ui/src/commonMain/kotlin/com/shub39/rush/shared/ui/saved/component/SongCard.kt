@@ -16,16 +16,23 @@
  */
 package com.shub39.rush.shared.ui.saved.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,14 +47,31 @@ import rush.shared.ui.generated.resources.delete
 
 @Composable
 fun SongCard(song: Song, onClick: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
-    ListItem(
+    Card(
         modifier =
             modifier
+                .padding(horizontal = 12.dp, vertical = 4.dp)
                 .rushSharedBounds(
                     "song_card_${song.title}_${song.artists}",
                     getTextBoundsTransform(),
                 )
                 .clickable { onClick() },
+        shape = RoundedCornerShape(24.dp),
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+            ),
+        border =
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+    ) {
+        ListItem(
+            colors =
+                ListItemDefaults.colors(
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
         leadingContent = {
             ArtFromUrl(
                 imageUrl = song.artUrl,
@@ -57,7 +81,7 @@ fun SongCard(song: Song, onClick: () -> Unit, onDelete: () -> Unit, modifier: Mo
                             getImageBoundsTransform(),
                         )
                         .size(70.dp)
-                        .clip(MaterialTheme.shapes.small),
+                        .clip(RoundedCornerShape(16.dp)),
             )
         },
         content = {
@@ -84,5 +108,6 @@ fun SongCard(song: Song, onClick: () -> Unit, onDelete: () -> Unit, modifier: Mo
                 Icon(painter = painterResource(Res.drawable.delete), contentDescription = "Delete")
             }
         },
-    )
+        )
+    }
 }

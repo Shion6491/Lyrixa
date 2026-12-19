@@ -232,10 +232,17 @@ private fun LazyListScope.aboutApp(versionName: String, uriHandler: UriHandler) 
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Rush",
+                            text = "Lyrixa",
                             style =
                                 MaterialTheme.typography.headlineMedium.copy(
                                     fontFamily = flexFontRounded()
+                                ),
+                        )
+                        Text(
+                            text = "Forked from Rush",
+                            style =
+                                MaterialTheme.typography.titleSmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),
                         )
                         Text(

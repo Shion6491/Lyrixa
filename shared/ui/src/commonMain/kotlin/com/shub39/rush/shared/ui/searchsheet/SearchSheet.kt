@@ -223,6 +223,19 @@ fun SearchSheet(
             },
             onValueChange = { onAction(SearchSheetAction.OnQueryChange(it)) },
             shape = MaterialTheme.shapes.extraLarge,
+            colors =
+                TextFieldDefaults.colors(
+                    focusedContainerColor =
+                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+                    unfocusedContainerColor =
+                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f),
+                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
+                    unfocusedIndicatorColor =
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    cursorColor = MaterialTheme.colorScheme.primary,
+                ),
             placeholder = { Text(stringResource(Res.string.search)) },
             modifier =
                 Modifier.fillMaxWidth()

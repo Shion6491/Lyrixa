@@ -22,7 +22,7 @@ plugins {
     alias(libs.plugins.koin.compiler)
 }
 
-val appName = "Rush"
+val appName = "Lyrixa"
 val appVersionName = "7.5.5"
 val appVersionCode = 7550
 

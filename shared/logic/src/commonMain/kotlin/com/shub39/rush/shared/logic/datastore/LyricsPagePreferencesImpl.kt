@@ -59,6 +59,7 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
         private val fitToScreen = booleanPreferencesKey("fit_to_screen")
         private val lyricsOffsetMs = intPreferencesKey("lyrics_offset_ms")
         private val preferredProvider = stringPreferencesKey("preferred_provider")
+        private val canvasWifiOnly = booleanPreferencesKey("canvas_wifi_only")
     }
 
     override suspend fun reset() {
@@ -94,7 +95,8 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
                     fitToScreen = prefs[fitToScreen] ?: false,
                     lyricsOffsetMs = (prefs[lyricsOffsetMs] ?: 0).coerceIn(-2000, 2000),
                     preferredProvider =
-                        prefs[preferredProvider]?.let { valueOfOrNull<Sources>(it) }
+                        prefs[preferredProvider]?.let { valueOfOrNull<Sources>(it) },
+                    canvasWifiOnly = prefs[canvasWifiOnly] ?: true
                 )
             }
 
@@ -165,6 +167,13 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
             if (provider == null) prefs.remove(preferredProvider)
             else prefs[preferredProvider] = provider.name
         }
+    }
+
+    override fun getCanvasWifiOnlyFlow(): Flow<Boolean> =
+        dataStore.data.map { it[canvasWifiOnly] ?: true }
+
+    override suspend fun updateCanvasWifiOnly(enabled: Boolean) {
+        dataStore.edit { it[canvasWifiOnly] = enabled }
     }
 
     override fun getFullScreenFlow(): Flow<Boolean> =

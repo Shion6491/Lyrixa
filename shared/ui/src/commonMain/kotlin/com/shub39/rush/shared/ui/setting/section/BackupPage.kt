@@ -97,7 +97,7 @@ fun BackupPage(
         BackupPageContent(
             onNavigateBack = onNavigateBack,
             onSaveFile = {
-                fileSaverLauncher.launch(suggestedName = "Rush Export", defaultExtension = "json")
+                fileSaverLauncher.launch(suggestedName = "Lyrixa Export", defaultExtension = "json")
             },
             state = state,
             restoreFile = restoreFile,

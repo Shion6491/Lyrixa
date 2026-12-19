@@ -47,4 +47,6 @@ data class LyricsPrefs(
     val lyricsOffsetMs: Int = 0,
     /** Provider to try first; null keeps the default order. */
     val preferredProvider: Sources? = null,
+    /** When true, Canvas video only streams on Wi-Fi; mobile data shows cover art. */
+    val canvasWifiOnly: Boolean = true,
 )

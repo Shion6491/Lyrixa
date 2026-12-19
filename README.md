@@ -1,60 +1,55 @@
-![](fastlane/metadata/android/en-US/images/featureGraphic.png)
+# Lyrixa
 
-[<img alt="Get it on Google Play" src="badges/playstore.png" width="180px">](https://play.google.com/store/apps/details?id=com.shub39.rush.play)
-[<img alt="Get it on github" src="badges/github.png" width="180px">](https://github.com/shub39/Rush/releases)
+**Lyrixa** is a lyrics app for people who listen closely.
 
-## Screenshots
+It follows the song playing on your device, finds line-synced and syllable-synced
+lyrics from many providers, and presents them in an immersive, Apple Music-inspired
+view with blurred cover art or Spotify Canvas behind the words.
 
-## Phone
-| ![1](fastlane/metadata/android/en-US/images/phoneScreenshots/1.png) | ![2](fastlane/metadata/android/en-US/images/phoneScreenshots/2.png) |
-|:-------------------------------------------------------------------:|:-------------------------------------------------------------------:|
-| ![3](fastlane/metadata/android/en-US/images/phoneScreenshots/3.png) | ![4](fastlane/metadata/android/en-US/images/phoneScreenshots/4.png) |
+> Lyrixa is a fork of [Rush](https://github.com/shub39/Rush) by Shubham Gorai.
+> It keeps Rush's foundation and GPL-3.0 license, and adds its own provider chain,
+> Canvas background, sync controls, and interface design on top.
 
-## Tablets and Desktop
-| ![1](fastlane/metadata/android/en-US/images/phoneScreenshots/7.png) | ![2](fastlane/metadata/android/en-US/images/phoneScreenshots/8.png)  |
-|:-------------------------------------------------------------------:|:--------------------------------------------------------------------:|
-| ![3](fastlane/metadata/android/en-US/images/phoneScreenshots/9.png) | ![4](fastlane/metadata/android/en-US/images/phoneScreenshots/10.png) |
+## Highlights
 
-Checkout planned changes in [RoadMap](https://github.com/shub39/Rush/discussions/113)
+- **Many lyrics providers** — LRCLIB, lrc.red, BiniLyrics, BetterLyrics,
+  BetterLyrics Portato, LyricsPlus, Unison, YouTube captions, NetEase, and
+  PetitLyrics, with automatic fallback and a preferred-provider setting.
+- **Syllable sync first** — when word-by-word TTML lyrics exist, Lyrixa finds and
+  uses them automatically, even for songs already in your library.
+- **Spotify Canvas background** — the looping Canvas video, blurred behind the
+  lyrics. On mobile data it can switch to cover art automatically to save data;
+  this can be turned off in settings.
+- **Timing offset** — shift synced lyrics by −2000 ms to +2000 ms in 50 ms steps.
+- **Correction search** — when lyrics are wrong or missing, pick a better result
+  from any provider and apply it immediately.
+- **Now-playing sync** — detects the song playing on your device and switches
+  lyrics automatically.
+- **Library and share cards** — save lyrics offline, back up your library, and
+  share lyric cards in several styles.
+- **Romanization** for Japanese, Korean, Chinese, Hindi, Punjabi, and other
+  scripts.
 
-## Motivation 
+## About this fork
 
-Spotify removed its feature to see and share lyrics from its free tier just to bring it back again. 
-So, I made this app to get and store lyrics for my favorite songs from Genius and share them like 
-Spotify, all in Material 3 look. As an audiophile, This has now become my way to listen to complete 
-albums with lyrics without dealing with genius's "UI".
+Lyrixa started as a personal fork of Rush focused on getting the *right* lyrics
+more often: more providers, syllable-level timing, and a background that feels
+like the music. The lyrics rendering itself stays close to the refined
+Apple Music-style presentation developed in this fork, while the surrounding
+interface is redesigned under the Lyrixa name.
 
-## Translations 
+Provider details and limitations are documented in [PROVIDERS.md](PROVIDERS.md).
 
-Translations are done via weblate, you can contribute there!
-[<img src="https://hosted.weblate.org/widget/rush/multi-auto.svg" alt="Translation status" />](https://hosted.weblate.org/engage/rush/)
-[<img src="https://hosted.weblate.org/widget/rush/287x66-grey.png" alt="Translation status" />](https://hosted.weblate.org/engage/rush/)
+## Credits
 
-## Inspiration and Tech used
+- Original app: [Rush](https://github.com/shub39/Rush) by
+  [Shubham Gorai](https://github.com/shub39)
+- Lyrics data: LRCLIB, Genius, lrc.red, BiniLyrics, BetterLyrics, LyricsPlus,
+  Unison, YouTube captions, NetEase, PetitLyrics, and their communities
+- Built with Kotlin and Jetpack Compose
 
-- [Fastlyrics](https://github.com/TecCheck/FastLyrics)
-- [SongSync](https://github.com/Lambada10/SongSync)
-- [LrcLib](https://lrclib.net/) 
-- [LyricsPlus](https://github.com/ibratabian17/lyricsplus)
-- Spotify Lyrics UI
-- Kotlin and Jetpack Compose 🖤
-- [MaterialKolor](https://github.com/jordond/MaterialKolor)
-- [ColorPicker Compose](https://github.com/skydoves/colorpicker-compose)
-- [Revenuecat Android SDK](https://github.com/RevenueCat/purchases-android)
-- [FileKit](https://github.com/vinceglb/filekit)
-- [KSoup](https://github.com/fleeksoft/ksoup)
-- [Landscapist](https://github.com/skydoves/landscapist)
-- [Kmpalette](https://github.com/jordond/kmpalette)
-- [Zoomable](https://github.com/usuiat/Zoomable)
+## License
 
-# Contributing
-
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details on our code of conduct, and the process for
-submitting pull requests.
-
-# Security
-
-SHA-256 fingerprint for the signing certificate used for GitHub releases
-```text
-0F:E1:B9:F4:4A:4D:B9:7E:C5:09:48:F5:18:9F:6B:43:00:71:6C:C6:D4:84:3F:56:98:D6:14:A2:15:2E:21:88
-```
+Lyrixa is free and open source software under the
+[GNU General Public License v3.0](LICENSE), the same license as Rush.
+Copyright notices from the original project are preserved in the source files.

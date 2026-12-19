@@ -89,4 +89,6 @@ sealed interface LyricsPageAction {
     data class OnLyricsOffsetChange(val offsetMs: Int) : LyricsPageAction
 
     data class OnPreferredProviderChange(val provider: Sources?) : LyricsPageAction
+
+    data class OnCanvasWifiOnlyChange(val enabled: Boolean) : LyricsPageAction
 }

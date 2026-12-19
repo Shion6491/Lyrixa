@@ -99,4 +99,8 @@ interface LyricsPagePreferences {
     fun getPreferredProviderFlow(): Flow<Sources?>
 
     suspend fun updatePreferredProvider(provider: Sources?)
+
+    fun getCanvasWifiOnlyFlow(): Flow<Boolean>
+
+    suspend fun updateCanvasWifiOnly(enabled: Boolean)
 }

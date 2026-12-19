@@ -26,12 +26,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
-private const val connectedCornerRadius = 4
-private const val endCornerRadius = 16
+private const val connectedCornerRadius = 8
+private const val endCornerRadius = 24
 
 @Composable
 fun listItemColors(): ListItemColors {
-    return ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+    return ListItemDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 fun leadingItemShape(): Shape =

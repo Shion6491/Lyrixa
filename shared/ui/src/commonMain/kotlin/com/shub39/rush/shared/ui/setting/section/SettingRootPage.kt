@@ -231,7 +231,7 @@ fun SettingRootPage(
                             supportingContent = {
                                 Text(
                                     text =
-                                        "Rush ${state.changelog.firstOrNull()?.version ?: "x.x.x"}"
+                                        "Lyrixa ${state.changelog.firstOrNull()?.version ?: "x.x.x"}"
                                 )
                             },
                             trailingContent = {

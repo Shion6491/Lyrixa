@@ -179,6 +179,9 @@ class LyricsVM(
             is LyricsPageAction.OnPreferredProviderChange ->
                 viewModelScope.launch { lyricsPrefs.updatePreferredProvider(action.provider) }
 
+            is LyricsPageAction.OnCanvasWifiOnlyChange ->
+                viewModelScope.launch { lyricsPrefs.updateCanvasWifiOnly(action.enabled) }
+
             LyricsPageAction.OnPauseOrResume ->
                 MediaListener.pauseOrResume(_playbackInfo.value.speed == 0f)
 

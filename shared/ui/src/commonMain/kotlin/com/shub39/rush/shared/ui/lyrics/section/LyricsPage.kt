@@ -299,6 +299,7 @@ fun LyricsPageContent(
                                     background = state.lyricsBackground,
                                     artUrl = lyricsState.song.artUrl,
                                     canvasUrl = state.canvasUrl,
+                                    canvasWifiOnly = state.canvasWifiOnly,
                                     cardBackground = cardBackground,
                                     waveData = waveData,
                                     waveColors = waveColors,

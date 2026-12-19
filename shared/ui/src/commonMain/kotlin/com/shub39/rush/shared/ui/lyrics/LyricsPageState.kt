@@ -132,6 +132,9 @@ data class LyricsPageState(
 
     val preferredProvider: Sources?
         get() = prefs.preferredProvider
+
+    val canvasWifiOnly: Boolean
+        get() = prefs.canvasWifiOnly
 }
 
 sealed interface LyricsState {

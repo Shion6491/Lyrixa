@@ -31,7 +31,7 @@
     <string name="backup">バックアップ</string>
     <string name="backup_info">保存した歌詞のデータベースをインポート・エクスポート</string>
     <string name="sort_date_added">追加日順</string>
-    <string name="rush_branding">Rush</string>
+    <string name="rush_branding">Lyrixa</string>
     <string name="bmc">コーヒーをおごる</string>
     <string name="translate">翻訳</string>
     <string name="about">このアプリについて</string>
@@ -79,7 +79,7 @@
     <string name="messy">雑然</string>
     <string name="foss">FOSSバージョンを使用中</string>
     <string name="foss_desc">すべての機能がアンロックされています。このアプリバージョンはアプリ内購入をサポートしていません。このアプリがあなたの生活に価値を加えた場合は、以下で寄付をしてサポートしてください</string>
-    <string name="rush_pro">Rush Pro</string>
+    <string name="rush_pro">Lyrixa Pro</string>
     <string name="copy_error">コピーエラー</string>
     <string name="not_found">見つかりません</string>
     <string name="text">テキスト</string>
@@ -92,4 +92,6 @@
     <string name="lyrics_timing_offset">歌詞タイミング補正</string>
     <string name="preferred_provider">優先プロバイダー</string>
     <string name="provider_auto">自動（標準の順番）</string>
+    <string name="canvas_wifi_only">CanvasはWi-Fi時のみ</string>
+    <string name="canvas_wifi_only_desc">モバイル通信時はCanvasを流さずカバーアートを表示</string>
 </resources>

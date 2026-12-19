@@ -233,6 +233,7 @@ fun BoxScope.ApplyLyricsBackground(
     background: LyricsBackground,
     artUrl: String?,
     canvasUrl: String? = null,
+    canvasWifiOnly: Boolean = true,
     cardBackground: Color,
     waveData: List<Byte>?,
     waveColors: WaveColors,
@@ -258,7 +259,7 @@ fun BoxScope.ApplyLyricsBackground(
         SPOTIFY_CANVAS -> {
             // Stream the Canvas video only on Wi-Fi; on mobile data show the
             // cover art instead so the loop does not eat the data plan.
-            if (canvasUrl != null && rememberIsWifiConnected()) {
+            if (canvasUrl != null && (!canvasWifiOnly || rememberIsWifiConnected())) {
                 CanvasVideoBackground(
                     url = canvasUrl,
                     modifier =
