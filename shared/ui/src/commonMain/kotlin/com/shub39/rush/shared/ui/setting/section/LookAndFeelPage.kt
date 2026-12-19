@@ -229,6 +229,15 @@ fun LookAndFeelPage(
                             }
                         }
 
+                        val fontPicker =
+                            rememberFilePickerLauncher(
+                                type = FileKitType.File(listOf("ttf", "otf"))
+                            ) { file ->
+                                if (file != null) {
+                                    onAction(SettingsPageAction.OnCustomFontPicked(file))
+                                }
+                            }
+
                         // font picker
                         Column(
                             modifier =
@@ -252,15 +261,6 @@ fun LookAndFeelPage(
                                 },
                                 colors = listItemColors(),
                             )
-
-                            val fontPicker =
-                                rememberFilePickerLauncher(
-                                    type = FileKitType.File(listOf("ttf", "otf"))
-                                ) { file ->
-                                    if (file != null) {
-                                        onAction(SettingsPageAction.OnCustomFontPicked(file))
-                                    }
-                                }
 
                             FlowRow(
                                 modifier =
