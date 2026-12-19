@@ -19,6 +19,7 @@ package com.shub39.rush.shared.core.dataclasses
 import com.shub39.rush.shared.core.enums.CardColors
 import com.shub39.rush.shared.core.enums.LyricsAlignment
 import com.shub39.rush.shared.core.enums.LyricsBackground
+import com.shub39.rush.shared.core.enums.Sources
 
 /**
  * Immutable snapshot of every persisted lyrics page preference.
@@ -42,4 +43,13 @@ data class LyricsPrefs(
     val romanizationEnabled: Boolean = false,
     val hideUI: Boolean = false,
     val fitToScreen: Boolean = false,
+    /** Positive values show synced lyrics earlier, in milliseconds. */
+    val lyricsOffsetMs: Int = 0,
+    /** Provider to try first; null keeps the default order. */
+    val preferredProvider: Sources? = null,
+    /** When true, Canvas video only streams on Wi-Fi; mobile data shows cover art. */
+    val canvasWifiOnly: Boolean = true,
+    val liquidGlass: Boolean = true,
+    /** Providers allowed to fetch lyrics; empty means all. */
+    val enabledProviders: Set<Sources> = emptySet(),
 )

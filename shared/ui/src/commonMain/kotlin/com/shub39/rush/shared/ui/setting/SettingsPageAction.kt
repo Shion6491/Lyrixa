@@ -19,6 +19,7 @@ package com.shub39.rush.shared.ui.setting
 import com.shub39.rush.shared.core.enums.AppTheme
 import com.shub39.rush.shared.core.enums.Fonts
 import com.shub39.rush.shared.core.enums.PaletteStyle
+import com.shub39.rush.shared.core.enums.UiStyle
 import io.github.vinceglb.filekit.PlatformFile
 
 sealed interface SettingsPageAction {
@@ -30,11 +31,19 @@ sealed interface SettingsPageAction {
 
     data class OnPaletteChange(val style: PaletteStyle) : SettingsPageAction
 
+    data class OnUiStyleChange(val style: UiStyle) : SettingsPageAction
+
     data class OnMaterialThemeToggle(val pref: Boolean) : SettingsPageAction
 
     data class OnFontChange(val fonts: Fonts) : SettingsPageAction
 
+    data class OnCustomFontPicked(val file: PlatformFile) : SettingsPageAction
+
     data class OnProgressiveBlurChange(val pref: Boolean) : SettingsPageAction
+
+    data class OnLiquidGlassChange(val enabled: Boolean) : SettingsPageAction
+
+    data class OnLiquidGlassAlphaChange(val alpha: Float) : SettingsPageAction
 
     data object OnDeleteSongs : SettingsPageAction
 

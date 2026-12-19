@@ -24,6 +24,7 @@ import com.shub39.rush.shared.core.dataclasses.LyricsPrefs
 import com.shub39.rush.shared.core.dataclasses.SongUi
 import com.shub39.rush.shared.core.interfaces.LyricsPagePreferences
 import com.shub39.rush.shared.core.interfaces.RomanizationProvider
+import com.shub39.rush.shared.core.enums.LyricsBackground
 import com.shub39.rush.shared.core.interfaces.SongRepository
 import com.shub39.rush.shared.core.listener.MediaListener
 import com.shub39.rush.shared.ui.errorStringRes
@@ -49,6 +50,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -92,6 +94,8 @@ class LyricsVM(
     init {
         observeRomanization()
         observePlayback()
+        observeCanvas()
+        observeSyllable()
     }
 
     fun onAction(action: LyricsPageAction) {
@@ -169,6 +173,21 @@ class LyricsVM(
             is LyricsPageAction.OnBlurSyncedChange ->
                 viewModelScope.launch { lyricsPrefs.updateBlurSynced(action.pref) }
 
+            is LyricsPageAction.OnLyricsOffsetChange ->
+                viewModelScope.launch { lyricsPrefs.updateLyricsOffsetMs(action.offsetMs) }
+
+            is LyricsPageAction.OnPreferredProviderChange ->
+                viewModelScope.launch { lyricsPrefs.updatePreferredProvider(action.provider) }
+
+            is LyricsPageAction.OnEnabledProvidersChange ->
+                viewModelScope.launch { lyricsPrefs.updateEnabledProviders(action.providers) }
+
+            is LyricsPageAction.OnCanvasWifiOnlyChange ->
+                viewModelScope.launch { lyricsPrefs.updateCanvasWifiOnly(action.enabled) }
+
+            is LyricsPageAction.OnLiquidGlassChange ->
+                viewModelScope.launch { lyricsPrefs.updateLiquidGlass(action.enabled) }
+
             LyricsPageAction.OnPauseOrResume ->
                 MediaListener.pauseOrResume(_playbackInfo.value.speed == 0f)
 
@@ -241,6 +260,7 @@ class LyricsVM(
                 },
             lrcCorrect = local.lrcCorrect,
             lyricsCorrect = local.lyricsCorrect,
+            canvasUrl = local.canvasUrl,
         )
     }
 
@@ -290,8 +310,12 @@ class LyricsVM(
     // Observes playback position and speed
     private fun observePlayback() {
         viewModelScope.launch(Dispatchers.Default) {
-            combine(MediaListener.songPositionFlow, MediaListener.playbackSpeedFlow, ::Pair)
-                .collectLatest { (position, speed) ->
+            combine(
+                    MediaListener.songPositionFlow,
+                    MediaListener.playbackSpeedFlow,
+                    lyricsPrefs.getLyricsOffsetMsFlow(),
+                ) { position, speed, offsetMs -> Triple(position, speed, offsetMs) }
+                .collectLatest { (position, speed, offsetMs) ->
                     val start = TimeSource.Monotonic.markNow()
 
                     while (this@launch.isActive) {
@@ -299,13 +323,60 @@ class LyricsVM(
 
                         _playbackInfo.update {
                             it.copy(
-                                position = maxOf(it.position, position + elapsed),
+                                position = (position + elapsed + offsetMs).coerceAtLeast(0),
                                 speed = speed,
                             )
                         }
 
                         delay(100.milliseconds)
                     }
+                }
+        }
+    }
+
+    private fun observeSyllable() {
+        viewModelScope.launch(Dispatchers.Default) {
+            sessionController.state
+                .map { it.song }
+                .distinctUntilChangedBy { it?.id to (it?.ttmlLyrics == null) }
+                .collect { song ->
+                    if (song != null && song.ttmlLyrics == null) {
+                        sessionController.ensureSyllableLyrics(
+                            id = song.id,
+                            title = song.title,
+                            artist = song.artists,
+                            album = song.album,
+                        )
+                    }
+                }
+        }
+    }
+
+    private val canvasCache = mutableMapOf<String, String?>()
+
+    /** Fetches the Spotify Canvas video for the loaded song when that background is selected. */
+    private fun observeCanvas() {
+        viewModelScope.launch(Dispatchers.Default) {
+            combine(
+                    sessionController.state.map { it.song },
+                    lyricsPrefs.getPreferencesFlow().map { it.lyricsBackground },
+                    ::Pair,
+                )
+                .distinctUntilChanged()
+                .collectLatest { (song, background) ->
+                    if (song == null || background != LyricsBackground.SPOTIFY_CANVAS) {
+                        localUiState.update { it.copy(canvasUrl = null) }
+                        return@collectLatest
+                    }
+                    val key = "${song.title}|${song.artists}|${song.album}"
+                    if (canvasCache.containsKey(key)) {
+                        localUiState.update { it.copy(canvasUrl = canvasCache[key]) }
+                        return@collectLatest
+                    }
+                    localUiState.update { it.copy(canvasUrl = null) }
+                    val url = repo.getSpotifyCanvas(song.title, song.artists, song.album)
+                    canvasCache[key] = url
+                    localUiState.update { it.copy(canvasUrl = url) }
                 }
         }
     }
@@ -316,4 +387,5 @@ class LyricsVM(
 private data class LocalLyricsUiState(
     val lrcCorrect: LrcCorrect = LrcCorrect(),
     val lyricsCorrect: Boolean = false,
+    val canvasUrl: String? = null,
 )

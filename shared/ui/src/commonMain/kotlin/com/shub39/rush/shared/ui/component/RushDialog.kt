@@ -16,12 +16,15 @@
  */
 package com.shub39.rush.shared.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,7 +56,19 @@ fun RushDialog(
         modifier = modifier,
         properties = properties,
     ) {
-        Card(shape = MaterialTheme.shapes.extraLarge) {
+        Card(
+            shape = RoundedCornerShape(32.dp),
+            colors =
+                CardDefaults.cardColors(
+                    containerColor =
+                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f)
+                ),
+            border =
+                BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                ),
+        ) {
             Column(
                 modifier = Modifier.padding(padding),
                 horizontalAlignment = Alignment.CenterHorizontally,

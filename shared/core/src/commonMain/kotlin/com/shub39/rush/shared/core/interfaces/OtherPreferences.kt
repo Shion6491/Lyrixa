@@ -19,6 +19,7 @@ package com.shub39.rush.shared.core.interfaces
 import com.shub39.rush.shared.core.enums.AppTheme
 import com.shub39.rush.shared.core.enums.Fonts
 import com.shub39.rush.shared.core.enums.PaletteStyle
+import com.shub39.rush.shared.core.enums.UiStyle
 import com.shub39.rush.shared.core.enums.SortOrder
 import kotlinx.coroutines.flow.Flow
 
@@ -41,6 +42,10 @@ interface OtherPreferences {
 
     suspend fun updatePaletteStyle(style: PaletteStyle)
 
+    fun getUiStyleFlow(): Flow<UiStyle>
+
+    suspend fun updateUiStyle(style: UiStyle)
+
     fun getSortOrderFlow(): Flow<SortOrder>
 
     suspend fun updateSortOrder(newSortOrder: SortOrder)
@@ -52,6 +57,10 @@ interface OtherPreferences {
     fun getFontFlow(): Flow<Fonts>
 
     suspend fun updateFonts(font: Fonts)
+
+    fun getCustomFontFlow(): Flow<Pair<String?, String?>>
+
+    suspend fun updateCustomFont(path: String?, name: String?)
 
     fun getRushModeFlow(): Flow<Boolean>
 

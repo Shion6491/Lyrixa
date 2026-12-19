@@ -35,6 +35,8 @@ data class SavedPageState(
     val nowPlaying: SongUi? = null,
     val rush: RushState = RushState(),
     val extractedColors: ExtractedColors = ExtractedColors(),
+    val liquidGlass: Boolean = true,
+    val liquidGlassAlpha: Float = 0.15f,
 ) {
     val rushEnabled: Boolean
         get() = rush.enabled

@@ -22,6 +22,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.shub39.rush.shared.core.enums.UiStyle
+import com.shub39.rush.shared.ui.LocalUiStyle
 import org.jetbrains.compose.resources.painterResource
 import rush.shared.ui.generated.resources.*
 
@@ -32,17 +35,41 @@ fun ExpressiveSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val uiStyle = LocalUiStyle.current
+    val ios = uiStyle == UiStyle.IOS
+    val accent =
+        when (uiStyle) {
+            UiStyle.IOS -> Color(0xFF34C759)
+            UiStyle.ACOUSTIC -> Color(0xFFB07D2B)
+            UiStyle.MONOLITH -> Color(0xFFE60012)
+            UiStyle.MATERIAL -> null
+        }
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         enabled = enabled,
-        thumbContent = {
-            Icon(
+        colors =
+            if (accent != null)
+                SwitchDefaults.colors(
+                    checkedTrackColor = accent,
+                    checkedThumbColor = Color.White,
+                    checkedBorderColor = Color.Transparent,
+                    uncheckedTrackColor = Color(0xFFE9E9EA),
+                    uncheckedThumbColor = Color.White,
+                    uncheckedBorderColor = Color.Transparent,
+                )
+            else SwitchDefaults.colors(),
+        thumbContent =
+            if (accent != null) null
+            else {
+                {
+                    Icon(
                 painter = painterResource(if (checked) Res.drawable.check else Res.drawable.close),
                 contentDescription = null,
-                modifier = Modifier.size(SwitchDefaults.IconSize),
-            )
-        },
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                }
+            },
     )
 }

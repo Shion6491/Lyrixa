@@ -49,8 +49,8 @@ class GeniusApi {
             install(ContentNegotiation) { json(json = Json { ignoreUnknownKeys = true }) }
 
             install(HttpTimeout) {
-                socketTimeoutMillis = 20_000
-                requestTimeoutMillis = 20_000
+                socketTimeoutMillis = 8_000
+                requestTimeoutMillis = 8_000
             }
 
             defaultRequest { contentType(ContentType.Application.Json) }

@@ -25,12 +25,14 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.shub39.rush.shared.core.dataclasses.LyricsPrefs
 import com.shub39.rush.shared.core.enums.CardColors
 import com.shub39.rush.shared.core.enums.LyricsAlignment
 import com.shub39.rush.shared.core.enums.LyricsBackground
+import com.shub39.rush.shared.core.enums.Sources
 import com.shub39.rush.shared.core.interfaces.LyricsPagePreferences
 import com.shub39.rush.shared.core.valueOfOrNull
 import kotlinx.coroutines.flow.Flow
@@ -56,6 +58,12 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
         private val romanizationEnabled = booleanPreferencesKey("romanization_enabled")
         private val hideUI = booleanPreferencesKey("hide_ui")
         private val fitToScreen = booleanPreferencesKey("fit_to_screen")
+        private val lyricsOffsetMs = intPreferencesKey("lyrics_offset_ms")
+        private val preferredProvider = stringPreferencesKey("preferred_provider")
+        private val canvasWifiOnly = booleanPreferencesKey("canvas_wifi_only")
+        private val liquidGlass = booleanPreferencesKey("liquid_glass")
+        private val liquidGlassAlpha = floatPreferencesKey("liquid_glass_alpha")
+        private val enabledProviders = stringSetPreferencesKey("enabled_providers")
     }
 
     override suspend fun reset() {
@@ -89,6 +97,16 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
                     romanizationEnabled = prefs[romanizationEnabled] ?: false,
                     hideUI = prefs[hideUI] ?: false,
                     fitToScreen = prefs[fitToScreen] ?: false,
+                    lyricsOffsetMs = (prefs[lyricsOffsetMs] ?: 0).coerceIn(-2000, 2000),
+                    preferredProvider =
+                        prefs[preferredProvider]?.let { valueOfOrNull<Sources>(it) },
+                    canvasWifiOnly = prefs[canvasWifiOnly] ?: true,
+                    liquidGlass = prefs[liquidGlass] ?: true,
+                    enabledProviders =
+                        prefs[enabledProviders]
+                            ?.mapNotNull { valueOfOrNull<Sources>(it) }
+                            ?.toSet()
+                            ?: emptySet()
                 )
             }
 
@@ -140,6 +158,56 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
 
     override suspend fun updateFitToScreen(enabled: Boolean) {
         dataStore.edit { it[fitToScreen] = enabled }
+    }
+
+    override fun getLyricsOffsetMsFlow(): Flow<Int> =
+        dataStore.data.map { (it[lyricsOffsetMs] ?: 0).coerceIn(-2000, 2000) }
+
+    override suspend fun updateLyricsOffsetMs(offsetMs: Int) {
+        dataStore.edit { it[lyricsOffsetMs] = offsetMs.coerceIn(-2000, 2000) }
+    }
+
+    override fun getPreferredProviderFlow(): Flow<Sources?> =
+        dataStore.data.map { prefs ->
+            prefs[preferredProvider]?.let { valueOfOrNull<Sources>(it) }
+        }
+
+    override suspend fun updatePreferredProvider(provider: Sources?) {
+        dataStore.edit { prefs ->
+            if (provider == null) prefs.remove(preferredProvider)
+            else prefs[preferredProvider] = provider.name
+        }
+    }
+
+    override fun getCanvasWifiOnlyFlow(): Flow<Boolean> =
+        dataStore.data.map { it[canvasWifiOnly] ?: true }
+
+    override suspend fun updateCanvasWifiOnly(enabled: Boolean) {
+        dataStore.edit { it[canvasWifiOnly] = enabled }
+    }
+
+    override fun getLiquidGlassFlow(): Flow<Boolean> =
+        dataStore.data.map { it[liquidGlass] ?: true }
+
+    override suspend fun updateLiquidGlass(enabled: Boolean) {
+        dataStore.edit { it[liquidGlass] = enabled }
+    }
+
+    override fun getLiquidGlassAlphaFlow(): Flow<Float> =
+        dataStore.data.map { (it[liquidGlassAlpha] ?: 0.35f).coerceIn(0f, 1f) }
+
+    override suspend fun updateLiquidGlassAlpha(alpha: Float) {
+        dataStore.edit { it[liquidGlassAlpha] = alpha.coerceIn(0f, 1f) }
+    }
+
+    override fun getEnabledProvidersFlow(): Flow<Set<Sources>> =
+        dataStore.data.map { prefs ->
+            prefs[enabledProviders]?.mapNotNull { valueOfOrNull<Sources>(it) }?.toSet()
+                ?: emptySet()
+        }
+
+    override suspend fun updateEnabledProviders(providers: Set<Sources>) {
+        dataStore.edit { it[enabledProviders] = providers.map { p -> p.name }.toSet() }
     }
 
     override fun getFullScreenFlow(): Flow<Boolean> =

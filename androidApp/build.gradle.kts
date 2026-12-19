@@ -22,9 +22,9 @@ plugins {
     alias(libs.plugins.koin.compiler)
 }
 
-val appName = "Rush"
-val appVersionName = "7.5.5"
-val appVersionCode = 7550
+val appName = "Lyrixa"
+val appVersionName = "1.0.0"
+val appVersionCode = 10000
 
 val gitHash = execute("git", "rev-parse", "HEAD").take(7)
 
@@ -149,6 +149,7 @@ dependencies {
     implementation(libs.jetbrains.navigation3.adaptive)
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.media)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.jetbrains.navigation3.ui)
     implementation(libs.kotlinx.serialization.json)

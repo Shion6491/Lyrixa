@@ -63,8 +63,11 @@ fun flexFontRounded(): FontFamily =
     )
 
 @Composable
-fun provideTypography(font: FontResource? = Res.font.poppins_regular): Typography {
-    val selectedFont = font?.let { FontFamily(Font(font)) } ?: FontFamily.Default
+fun provideTypography(font: FontResource? = Res.font.poppins_regular): Typography =
+    provideTypography(font?.let { FontFamily(Font(it)) } ?: FontFamily.Default)
+
+@Composable
+fun provideTypography(selectedFont: FontFamily): Typography {
 
     return Typography(
         displayLarge = TYPOGRAPHY.displayLarge.copy(fontFamily = selectedFont),

@@ -18,6 +18,7 @@ package com.shub39.rush.shared.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shub39.rush.shared.core.interfaces.LyricsPagePreferences
 import com.shub39.rush.shared.core.interfaces.OtherPreferences
 import com.shub39.rush.shared.core.interfaces.SongRepository
 import com.shub39.rush.shared.ui.rushmode.RushAction
@@ -44,16 +45,25 @@ class SavedVM(
     private val rushController: RushController,
     @Provided private val repo: SongRepository,
     @Provided private val datastore: OtherPreferences,
+    @Provided private val lyricsPrefs: LyricsPagePreferences,
 ) : ViewModel() {
     /** Only the saved library and its sort order belong to this screen. */
     private val library = MutableStateFlow(SavedPageState())
 
     val state =
-        combine(library, sessionController.state, rushController.state) { saved, session, rush ->
+        combine(
+                library,
+                sessionController.state,
+                rushController.state,
+                lyricsPrefs.getLiquidGlassFlow(),
+                lyricsPrefs.getLiquidGlassAlphaFlow(),
+            ) { saved, session, rush, liquidGlass, liquidGlassAlpha ->
                 saved.copy(
                     nowPlaying = session.song,
                     rush = rush,
                     extractedColors = session.extractedColors,
+                    liquidGlass = liquidGlass,
+                    liquidGlassAlpha = liquidGlassAlpha,
                 )
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SavedPageState())

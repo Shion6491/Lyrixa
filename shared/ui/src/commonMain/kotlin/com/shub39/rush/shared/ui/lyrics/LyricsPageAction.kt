@@ -85,4 +85,14 @@ sealed interface LyricsPageAction {
     data class OnHideUIToggle(val enabled: Boolean) : LyricsPageAction
 
     data class OnFitToScreenToggle(val enabled: Boolean) : LyricsPageAction
+
+    data class OnLyricsOffsetChange(val offsetMs: Int) : LyricsPageAction
+
+    data class OnPreferredProviderChange(val provider: Sources?) : LyricsPageAction
+
+    data class OnEnabledProvidersChange(val providers: Set<Sources>) : LyricsPageAction
+
+    data class OnCanvasWifiOnlyChange(val enabled: Boolean) : LyricsPageAction
+
+    data class OnLiquidGlassChange(val enabled: Boolean) : LyricsPageAction
 }

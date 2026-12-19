@@ -77,6 +77,7 @@ kotlin {
             implementation(libs.colorpicker.compose)
             implementation(libs.filekit.core)
             implementation(libs.filekit.dialogs.compose)
+            implementation(libs.backdrop)
 
             implementation(libs.koin.core)
             implementation(libs.koin.compose)

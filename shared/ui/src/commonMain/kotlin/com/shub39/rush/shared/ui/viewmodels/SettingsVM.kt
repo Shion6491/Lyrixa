@@ -25,11 +25,16 @@ import com.shub39.rush.shared.core.backup.RestoreRepo
 import com.shub39.rush.shared.core.backup.RestoreResult
 import com.shub39.rush.shared.core.backup.RestoreState
 import com.shub39.rush.shared.core.interfaces.ChangelogManager
+import com.shub39.rush.shared.core.interfaces.LyricsPagePreferences
 import com.shub39.rush.shared.core.interfaces.OtherPreferences
 import com.shub39.rush.shared.core.interfaces.SongRepository
 import com.shub39.rush.shared.ui.setting.SettingsPageAction
 import com.shub39.rush.shared.ui.setting.SettingsPageState
+import com.shub39.rush.shared.core.enums.Fonts
+import com.shub39.rush.shared.ui.theme.saveCustomFont
 import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.name
+import io.github.vinceglb.filekit.readBytes
 import io.github.vinceglb.filekit.sink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -57,6 +62,7 @@ class SettingsVM(
     @Provided private val exportRepo: ExportRepo,
     @Provided private val restoreRepo: RestoreRepo,
     @Provided private val changelogManager: ChangelogManager,
+    @Provided private val lyricsPrefs: LyricsPagePreferences,
 ) : ViewModel() {
 
     private var observeFlowsJob: Job? = null
@@ -126,6 +132,10 @@ class SettingsVM(
                 is SettingsPageAction.OnPaletteChange -> {
                     datastore.updatePaletteStyle(action.style)
                 }
+
+                is SettingsPageAction.OnUiStyleChange -> {
+                    datastore.updateUiStyle(action.style)
+                }
                 is SettingsPageAction.OnMaterialThemeToggle -> {
                     datastore.updateMaterialTheme(action.pref)
                 }
@@ -134,8 +144,28 @@ class SettingsVM(
                     datastore.updateFonts(action.fonts)
                 }
 
+                is SettingsPageAction.OnCustomFontPicked -> {
+                    try {
+                        val extension =
+                            action.file.name.substringAfterLast('.', "ttf").lowercase()
+                        val path = saveCustomFont(action.file.readBytes(), extension)
+                        datastore.updateCustomFont(path, action.file.name)
+                        datastore.updateFonts(Fonts.CUSTOM)
+                    } catch (e: Exception) {
+                        RushLogger.e("SettingsVM", "Custom font import failed", e)
+                    }
+                }
+
                 is SettingsPageAction.OnProgressiveBlurChange -> {
                     datastore.updateProgressiveBlur(action.pref)
+                }
+
+                is SettingsPageAction.OnLiquidGlassChange -> {
+                    lyricsPrefs.updateLiquidGlass(action.enabled)
+                }
+
+                is SettingsPageAction.OnLiquidGlassAlphaChange -> {
+                    lyricsPrefs.updateLiquidGlassAlpha(action.alpha)
                 }
             }
         }
@@ -196,10 +226,39 @@ class SettingsVM(
                     .launchIn(this)
 
                 datastore
+                    .getCustomFontFlow()
+                    .onEach { (path, name) ->
+                        _state.update {
+                            it.copy(
+                                theme =
+                                    it.theme.copy(customFontPath = path, customFontName = name)
+                            )
+                        }
+                    }
+                    .launchIn(this)
+
+                datastore
+                    .getUiStyleFlow()
+                    .onEach { pref ->
+                        _state.update { it.copy(theme = it.theme.copy(uiStyle = pref)) }
+                    }
+                    .launchIn(this)
+
+                datastore
                     .getMaterialYouFlow()
                     .onEach { pref ->
                         _state.update { it.copy(theme = it.theme.copy(materialTheme = pref)) }
                     }
+                    .launchIn(this)
+
+                lyricsPrefs
+                    .getLiquidGlassFlow()
+                    .onEach { pref -> _state.update { it.copy(liquidGlass = pref) } }
+                    .launchIn(this)
+
+                lyricsPrefs
+                    .getLiquidGlassAlphaFlow()
+                    .onEach { pref -> _state.update { it.copy(liquidGlassAlpha = pref) } }
                     .launchIn(this)
 
                 datastore

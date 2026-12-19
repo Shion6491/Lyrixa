@@ -45,6 +45,7 @@ fun NowPlayingCard(
     colors: ExtractedColors,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    transparent: Boolean = false,
 ) {
     Card(
         onClick = onClick,
@@ -52,8 +53,11 @@ fun NowPlayingCard(
         modifier = modifier,
         colors =
             CardDefaults.cardColors(
-                contentColor = Color(colors.cardContentMuted),
-                containerColor = Color(colors.cardBackgroundMuted),
+                contentColor =
+                    if (transparent) MaterialTheme.colorScheme.onSurface
+                    else Color(colors.cardContentMuted),
+                containerColor =
+                    if (transparent) Color.Transparent else Color(colors.cardBackgroundMuted),
             ),
     ) {
         Row(

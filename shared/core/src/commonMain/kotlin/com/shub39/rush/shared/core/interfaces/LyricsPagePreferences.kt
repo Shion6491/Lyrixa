@@ -20,6 +20,7 @@ import com.shub39.rush.shared.core.dataclasses.LyricsPrefs
 import com.shub39.rush.shared.core.enums.CardColors
 import com.shub39.rush.shared.core.enums.LyricsAlignment
 import com.shub39.rush.shared.core.enums.LyricsBackground
+import com.shub39.rush.shared.core.enums.Sources
 import kotlinx.coroutines.flow.Flow
 
 interface LyricsPagePreferences {
@@ -90,4 +91,29 @@ interface LyricsPagePreferences {
     fun getFitToScreenFlow(): Flow<Boolean>
 
     suspend fun updateFitToScreen(enabled: Boolean)
+
+    fun getLyricsOffsetMsFlow(): Flow<Int>
+
+    suspend fun updateLyricsOffsetMs(offsetMs: Int)
+
+    fun getPreferredProviderFlow(): Flow<Sources?>
+
+    suspend fun updatePreferredProvider(provider: Sources?)
+
+    fun getCanvasWifiOnlyFlow(): Flow<Boolean>
+
+    suspend fun updateCanvasWifiOnly(enabled: Boolean)
+
+    fun getLiquidGlassFlow(): Flow<Boolean>
+
+    suspend fun updateLiquidGlass(enabled: Boolean)
+
+    /** Liquid Glass surface opacity, 0f (clear) to 0.6f. */
+    fun getLiquidGlassAlphaFlow(): Flow<Float>
+
+    suspend fun updateLiquidGlassAlpha(alpha: Float)
+
+    fun getEnabledProvidersFlow(): Flow<Set<Sources>>
+
+    suspend fun updateEnabledProviders(providers: Set<Sources>)
 }

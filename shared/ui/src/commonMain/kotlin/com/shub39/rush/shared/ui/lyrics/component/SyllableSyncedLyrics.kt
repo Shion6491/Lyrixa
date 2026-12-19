@@ -18,6 +18,7 @@ package com.shub39.rush.shared.ui.lyrics.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,6 +45,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -60,6 +64,7 @@ import com.shub39.rush.shared.core.dataclasses.LyricsPrefs
 import com.shub39.rush.shared.core.dataclasses.ParsedLine
 import com.shub39.rush.shared.core.dataclasses.ParsedWord
 import com.shub39.rush.shared.core.dataclasses.SongUi
+import com.shub39.rush.shared.core.dataclasses.effectiveEndTime
 import com.shub39.rush.shared.ui.RushPreviewWrapper
 import com.shub39.rush.shared.ui.lyrics.LyricsPageAction
 import com.shub39.rush.shared.ui.lyrics.LyricsPageState
@@ -90,7 +95,42 @@ fun SyllableSyncedLyrics(
 
     val currentPlayingIndex =
         remember(playbackInfo.position, ttmlLyrics) {
-            ttmlLyrics.indexOfLast { (it.startTime * 1000).toLong() <= playbackInfo.position }
+            val started =
+                ttmlLyrics.indexOfLast {
+                    (it.startTime * 1000).toLong() <= playbackInfo.position
+                }
+            if (started < 0) {
+                0
+            } else {
+                val line = ttmlLyrics[started]
+                if (line.words.isNotEmpty() || line.text.isNotBlank()) {
+                    started
+                } else {
+                    // Empty line = instrumental dots. Its timestamp often
+                    // lands while the previous line is still being sung, or
+                    // just before the next line; only take over for a real
+                    // long gap, otherwise stay on the previous sung line.
+                    val previous =
+                        (started - 1 downTo 0).firstOrNull {
+                            ttmlLyrics[it].words.isNotEmpty() ||
+                                ttmlLyrics[it].text.isNotBlank()
+                        }
+                    val previousEndMs =
+                        previous?.let {
+                            ttmlLyrics[it].effectiveEndTime * 1000
+                        } ?: 0.0
+                    val nextStartMs =
+                        ttmlLyrics.getOrNull(started + 1)?.let { it.startTime * 1000 }
+                            ?: Double.MAX_VALUE
+                    val gapMs = nextStartMs - line.startTime * 1000
+                    when {
+                        previous == null -> started
+                        playbackInfo.position < previousEndMs -> previous
+                        gapMs < 4_000 -> previous
+                        else -> started
+                    }
+                }
+            }
         }
 
     val romanizedTtml =
@@ -127,14 +167,14 @@ fun SyllableSyncedLyrics(
 
         val underTextAlpha by
             animateFloatAsState(
-                targetValue = if (isCurrent) 0.5f else 0.2f,
+                targetValue = if (isCurrent) 0.3f else 0.2f,
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "underTextAlpha",
             )
 
         val scale by
             animateFloatAsState(
-                targetValue = if (isCurrent) 1f else 0.8f,
+                targetValue = if (isCurrent) 1.08f else 0.92f,
                 animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 label = "scale",
             )
@@ -219,6 +259,7 @@ fun SyllableLine(
                                 textColor = textColor,
                                 underTextAlpha = underTextAlpha,
                                 scale = scale,
+                                isCurrentLine = isCurrent,
                             )
                         }
                     }
@@ -268,6 +309,8 @@ private fun SyllableWord(
     textColor: Color,
     underTextAlpha: Float,
     scale: Float,
+    isCurrentLine: Boolean = false,
+    tight: Boolean = false,
 ) {
     val wordStartTimeMs = remember(word) { (word.startTime * 1000).toLong() }
     val wordEndTimeMs = remember(word) { (word.endTime * 1000).toLong() }
@@ -306,27 +349,58 @@ private fun SyllableWord(
     val animatedProgress by
         animateFloatAsState(
             targetValue = wordProgress,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            animationSpec = tween(durationMillis = 120),
             label = "wordProgress",
         )
 
-    // word highlighting design
+    // The glow follows the word being sung: strongest on the current word,
+    // softer on words already sung in this line, none on upcoming words.
+    // The highlight sweeps through each word with a wide feathered gradient.
     val isHighlighted = currentTime >= wordStartTimeMs
+    val isSinging = isCurrentLine && currentTime in wordStartTimeMs..wordEndTimeMs
+    // Immersive motion: the sung word lifts gently while the gradient flows.
     val wordScale by
         animateFloatAsState(
-            targetValue = if (isHighlighted || scale != 1f) 1f else 0.95f,
+            targetValue = if (isSinging) 1.04f else 1f,
             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "wordScale",
         )
+    val riseDp by
+        animateFloatAsState(
+            targetValue = if (isSinging) -4f else 0f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "wordRise",
+        )
     val glowAlpha by
         animateFloatAsState(
-            targetValue = if (isHighlighted) 2f else 0f,
+            targetValue =
+                when {
+                    isSinging -> 1.5f
+                    isHighlighted && isCurrentLine -> 0.6f
+                    else -> 0f
+                },
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "glowAlpha",
         )
 
     val baseTextStyle =
         MaterialTheme.typography.bodyLarge.copy(
+            shadow =
+                when {
+                    isSinging ->
+                        Shadow(
+                            color = textColor.copy(alpha = 0.5f),
+                            offset = Offset.Zero,
+                            blurRadius = 10f,
+                        )
+                    isHighlighted && isCurrentLine ->
+                        Shadow(
+                            color = textColor.copy(alpha = 0.25f),
+                            offset = Offset.Zero,
+                            blurRadius = 6f,
+                        )
+                    else -> null
+                },
             fontSize = textPrefs.fontSize.sp,
             letterSpacing = textPrefs.letterSpacing.sp,
             lineHeight = textPrefs.lineHeight.sp,
@@ -349,7 +423,7 @@ private fun SyllableWord(
 
     Box(
         modifier =
-            Modifier.padding(horizontal = 4.dp).graphicsLayer {
+            Modifier.padding(horizontal = if (tight) 0.dp else 4.dp).offset(y = riseDp.dp).graphicsLayer {
                 scaleX = wordScale
                 scaleY = wordScale
             }
@@ -365,7 +439,7 @@ private fun SyllableWord(
                     .drawWithContent {
                         drawContent()
                         if (animatedProgress > 0f) {
-                            val feather = 16.dp.toPx()
+                            val feather = 48.dp.toPx()
                             val x = (size.width + feather) * animatedProgress
                             drawRect(
                                 brush =
@@ -396,7 +470,7 @@ private fun SyllableWord(
                         if (animatedProgress > 0f) {
                             drawContent()
                             if (animatedProgress < 1f) {
-                                val feather = 16.dp.toPx()
+                                val feather = 48.dp.toPx()
                                 val x = (size.width + feather) * animatedProgress
                                 drawRect(
                                     brush =

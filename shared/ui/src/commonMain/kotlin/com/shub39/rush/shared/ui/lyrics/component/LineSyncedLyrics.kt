@@ -42,10 +42,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -122,7 +125,7 @@ fun LineSyncedLyrics(
 
         val underTextAlpha by
             animateFloatAsState(
-                targetValue = if (isCurrent) 0.5f else 0.2f,
+                targetValue = if (isCurrent) 0.3f else 0.2f,
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "underTextAlpha",
             )
@@ -147,7 +150,7 @@ fun LineSyncedLyrics(
 
         val glowAlpha by
             animateDpAsState(
-                targetValue = if (!state.blurSyncedLyrics || !isCurrent) 0.dp else 2.dp,
+                targetValue = if (!isCurrent) 0.dp else 1.5.dp,
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "glowAlpha",
             )
@@ -163,6 +166,7 @@ fun LineSyncedLyrics(
             textColor = textColor,
             scale = scale,
             animatedProgress = animatedProgress,
+            isCurrent = isCurrent,
         )
     }
 }
@@ -179,6 +183,7 @@ fun SyncedLyric(
     textColor: Color,
     scale: Float,
     animatedProgress: Float,
+    isCurrent: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
@@ -231,6 +236,17 @@ fun SyncedLyric(
                             letterSpacing = textPrefs.letterSpacing.sp,
                             lineHeight = textPrefs.lineHeight.sp,
                             textAlign = textPrefs.lyricsAlignment.toTextAlignment(),
+                            style =
+                                TextStyle(
+                                    shadow =
+                                        if (isCurrent)
+                                            Shadow(
+                                                color = textColor.copy(alpha = 0.5f),
+                                                offset = Offset.Zero,
+                                                blurRadius = 10f,
+                                            )
+                                        else null
+                                ),
                         )
                     }
 

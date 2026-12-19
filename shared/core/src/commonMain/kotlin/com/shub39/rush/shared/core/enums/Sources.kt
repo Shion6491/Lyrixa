@@ -16,7 +16,18 @@
  */
 package com.shub39.rush.shared.core.enums
 
-enum class Sources {
-    GENIUS,
-    LRCLIB,
+enum class Sources(val displayName: String) {
+    GENIUS("Genius"),
+    LRCLIB("LRCLIB"),
+    LRC_RED("lrc.red"),
+    BINI_LYRICS("BiniLyrics"),
+    BETTER_LYRICS("BetterLyrics"),
+    BETTER_LYRICS_PORTATO("BetterLyrics Portato"),
+    LYRICS_PLUS("LyricsPlus"),
+    UNISON("Unison"),
+    YOUTUBE_CAPTIONS("YouTube captions"),
+    NETEASE("NetEase Cloud Music"),
+    KUGOU("Kugou"),
+    QQ_MUSIC("QQ Music"),
+    PETIT_LYRICS("PetitLyrics"),
 }

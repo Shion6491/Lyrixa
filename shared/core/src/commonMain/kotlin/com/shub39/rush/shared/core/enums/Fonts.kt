@@ -29,4 +29,5 @@ enum class Fonts {
     QUICKSAND,
     JOSH, // Josh is very important to us. He lives, you live
     GOOGLE_SANS,
+    CUSTOM,
 }

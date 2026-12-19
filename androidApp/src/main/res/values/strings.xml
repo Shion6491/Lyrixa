@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_now_playing_lyrics">Now playing lyrics</string>
+    <string name="auto_now_playing_lyrics_desc">Show synced lyrics for the current song on the car display</string>
+</resources>

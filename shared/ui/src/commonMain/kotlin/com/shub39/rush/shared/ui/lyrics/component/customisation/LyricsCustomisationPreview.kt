@@ -132,6 +132,8 @@ fun LyricsCustomisationPreview(
             ApplyLyricsBackground(
                 background = state.lyricsBackground,
                 artUrl = (state.lyricsState as? LyricsState.Loaded)?.song?.artUrl,
+                canvasUrl = state.canvasUrl,
+                canvasWifiOnly = state.canvasWifiOnly,
                 cardBackground = cardBackground,
                 waveData = waveData,
                 waveColors = waveColors,

@@ -19,6 +19,7 @@ package com.shub39.rush.shared.core.dataclasses
 import com.shub39.rush.shared.core.enums.AppTheme
 import com.shub39.rush.shared.core.enums.Fonts
 import com.shub39.rush.shared.core.enums.PaletteStyle
+import com.shub39.rush.shared.core.enums.UiStyle
 import com.shub39.rush.shared.core.theme.defaultProgressiveBlurEnabled
 
 /**
@@ -42,6 +43,9 @@ data class Theme(
     val withAmoled: Boolean = false,
     val style: PaletteStyle = PaletteStyle.TONALSPOT,
     val materialTheme: Boolean = false,
+    val uiStyle: UiStyle = UiStyle.MATERIAL,
     val font: Fonts = Fonts.FIGTREE,
+    val customFontPath: String? = null,
+    val customFontName: String? = null,
     val isProgressiveBlurEnabled: Boolean = defaultProgressiveBlurEnabled(),
 )

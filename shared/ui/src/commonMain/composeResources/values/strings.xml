@@ -29,11 +29,11 @@
     <string name="backup">Backup</string>
     <string name="backup_info">Import or Export the database of saved lyrics</string>
     <string name="sort_date_added">Last added</string>
-    <string name="rush_branding">Rush</string>
+    <string name="rush_branding">Lyrixa</string>
     <string name="bmc">Buy me a Coffee</string>
     <string name="bmc_desc">Support me by making a small donation</string>
     <string name="translate">Translate</string>
-    <string name="translate_desc">Translate Rush in your language</string>
+    <string name="translate_desc">Translate Lyrixa in your language</string>
     <string name="about">About</string>
     <string name="export">Export</string>
     <string name="export_info">Export songs to Selected Folder</string>
@@ -82,7 +82,7 @@
     <string name="brat">Brat</string>
     <string name="foss">You are using the FOSS variant</string>
     <string name="foss_desc">All features are unlocked. This variant of the app does not support In-App Purchases. If this app added value to your life, Support me by donating on</string>
-    <string name="rush_pro">Rush Pro</string>
+    <string name="rush_pro">Lyrixa Pro</string>
     <string name="album_art">Only Art</string>
     <string name="album_art_shape">Album art shape</string>
     <string name="blurred_art">Blurred Art</string>
@@ -120,7 +120,22 @@
     <string name="share_card_limit">Maximum of 6 lines can be selected for Share Cards</string>
     <string name="no_thanks">No thanks</string>
     <string name="notification_access_needed">Notification Access Needed</string>
-    <string name="notification_access_needed_info">Notification access is required for Rush Mode to automatically change songs and for Synced Lyrics.</string>
+    <string name="notification_access_needed_info">Notification access is required for Lyrixa Mode to automatically change songs and for Synced Lyrics.</string>
     <string name="progressive_blur">Progressive blur</string>
     <string name="progressive_blur_desc">Fade content out behind the top bar.</string>
+    <string name="spotify_canvas">Spotify Canvas</string>
+    <string name="sync_and_providers">Sync &amp; Providers</string>
+    <string name="lyrics_timing_offset">Lyrics timing offset</string>
+    <string name="preferred_provider">Preferred provider</string>
+    <string name="provider_auto">Auto (default order)</string>
+    <string name="canvas_wifi_only">Canvas on Wi-Fi only</string>
+    <string name="canvas_wifi_only_desc">On mobile data, show cover art instead of streaming Canvas</string>
+    <string name="custom_font_import">Import custom font</string>
+    <string name="custom_font_import_desc">Choose a .ttf / .otf file</string>
+    <string name="select">Select</string>
+    <string name="ui_style">UI style</string>
+    <string name="github_repo_desc">Lyrixa repository (source code and issues)</string>
+    <string name="liquid_glass_opacity">Liquid Glass opacity</string>
+    <string name="lyrics_sources">Lyrics sources</string>
+    <string name="lyrics_sources_desc">Choose which sources to fetch from (multiple)</string>
 </resources>

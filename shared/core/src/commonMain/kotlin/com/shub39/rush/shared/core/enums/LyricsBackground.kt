@@ -19,6 +19,7 @@ package com.shub39.rush.shared.core.enums
 enum class LyricsBackground {
     HYPNOTIC,
     ALBUM_ART,
+    SPOTIFY_CANVAS,
     SOLID_COLOR,
     WAVE,
     GRADIENT,

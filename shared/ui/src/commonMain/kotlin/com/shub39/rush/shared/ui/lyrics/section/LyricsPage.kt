@@ -295,15 +295,19 @@ fun LyricsPageContent(
                             }
 
                             PageFill {
-                                ApplyLyricsBackground(
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    ApplyLyricsBackground(
                                     background = state.lyricsBackground,
                                     artUrl = lyricsState.song.artUrl,
+                                    canvasUrl = state.canvasUrl,
+                                    canvasWifiOnly = state.canvasWifiOnly,
                                     cardBackground = cardBackground,
                                     waveData = waveData,
                                     waveColors = waveColors,
                                     hypnoticColor1 = hypnoticColor1,
-                                    hypnoticColor2 = hypnoticColor2,
-                                )
+                                        hypnoticColor2 = hypnoticColor2,
+                                    )
+                                }
 
                                 Column(modifier = Modifier.widthIn(max = LyricsMaxWidth)) {
                                     if (windowSizeClass.isLyricsPortrait()) {
@@ -342,7 +346,7 @@ fun LyricsPageContent(
                                                                         "song_art_${lyricsState.song.title}_${lyricsState.song.artists}",
                                                                         getImageBoundsTransform(),
                                                                     )
-                                                                    .size(80.dp)
+                                                                    .size(96.dp)
                                                                     .aspectRatio(1f)
                                                                     .clip(
                                                                         MaterialTheme.shapes.small
@@ -354,7 +358,7 @@ fun LyricsPageContent(
                                                 Text(
                                                     text = lyricsState.song.title,
                                                     style =
-                                                        MaterialTheme.typography.headlineMedium
+                                                        MaterialTheme.typography.headlineLarge
                                                             .copy(fontFamily = flexFontRounded()),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
@@ -392,6 +396,7 @@ fun LyricsPageContent(
                                                                 .horizontalScroll(
                                                                     rememberScrollState()
                                                                 )
+                                                                .padding(horizontal = 8.dp)
                                                     ) {
                                                         Actions(
                                                             state = actionsState,
@@ -409,7 +414,11 @@ fun LyricsPageContent(
                                             }
                                         }
 
-                                        if (!state.sync) {
+                                        if (
+                                            !state.sync ||
+                                                (lyricsState.song.ttmlLyrics == null &&
+                                                    lyricsState.song.syncedLyrics == null)
+                                        ) {
                                             PlainLyrics(
                                                 state = state,
                                                 lazyListState = lazyListState,
@@ -544,7 +553,11 @@ fun LyricsPageContent(
                                                 )
                                             }
 
-                                            if (!state.sync) {
+                                            if (
+                                            !state.sync ||
+                                                (lyricsState.song.ttmlLyrics == null &&
+                                                    lyricsState.song.syncedLyrics == null)
+                                        ) {
                                                 PlainLyrics(
                                                     state = state,
                                                     lazyListState = lazyListState,

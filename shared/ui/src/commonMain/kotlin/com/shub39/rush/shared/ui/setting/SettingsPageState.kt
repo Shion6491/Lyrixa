@@ -31,4 +31,6 @@ data class SettingsPageState(
     val exportState: ExportState = ExportState.Idle,
     val restoreState: RestoreState = RestoreState.Idle,
     val changelog: Changelog = emptyList(),
+    val liquidGlass: Boolean = true,
+    val liquidGlassAlpha: Float = 0.15f,
 )

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_now_playing_lyrics">再生中の歌詞</string>
+    <string name="auto_now_playing_lyrics_desc">今の曲の同期歌詞を車の画面に表示します</string>
+</resources>

@@ -16,6 +16,7 @@
  */
 package com.shub39.rush.shared.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
@@ -32,12 +33,20 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ListItemCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(4.dp),
+    shape: Shape = RoundedCornerShape(20.dp),
     colors: CardColors =
-        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+        ),
     content: @Composable (ColumnScope.() -> Unit),
 ) {
-    Card(modifier = modifier, shape = shape, colors = colors) {
+    Card(
+        modifier = modifier,
+        shape = shape,
+        colors = colors,
+        border =
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+    ) {
         Column(modifier = Modifier.padding(16.dp), content = content)
     }
 }

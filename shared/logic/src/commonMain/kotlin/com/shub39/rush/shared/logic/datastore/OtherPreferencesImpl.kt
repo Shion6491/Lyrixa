@@ -26,6 +26,7 @@ import com.shub39.rush.shared.core.enums.AppTheme
 import com.shub39.rush.shared.core.enums.Fonts
 import com.shub39.rush.shared.core.enums.PaletteStyle
 import com.shub39.rush.shared.core.enums.SortOrder
+import com.shub39.rush.shared.core.enums.UiStyle
 import com.shub39.rush.shared.core.interfaces.OtherPreferences
 import com.shub39.rush.shared.core.theme.defaultProgressiveBlurEnabled
 import com.shub39.rush.shared.core.valueOfOrNull
@@ -51,10 +52,13 @@ class OtherPreferencesImpl(private val datastore: DataStore<Preferences>) : Othe
         private val amoledPref = booleanPreferencesKey("with_amoled")
         private val paletteStyle = stringPreferencesKey("palette_style")
         private val materialTheme = booleanPreferencesKey("material_theme")
+        private val uiStyle = stringPreferencesKey("ui_style")
         private val sortOrder = stringPreferencesKey("sort_order")
         private val selectedFont = stringPreferencesKey("font")
         private val rushMode = booleanPreferencesKey("rush_mode_enabled")
         private val progressiveBlur = booleanPreferencesKey("progressive_blur")
+        private val customFontPath = stringPreferencesKey("custom_font_path")
+        private val customFontName = stringPreferencesKey("custom_font_name")
     }
 
     override fun getRushModeFlow(): Flow<Boolean> =
@@ -104,6 +108,18 @@ class OtherPreferencesImpl(private val datastore: DataStore<Preferences>) : Othe
         datastore.edit { settings -> settings[paletteStyle] = style.name }
     }
 
+    override fun getUiStyleFlow(): Flow<UiStyle> =
+        datastore.data.map { preferences ->
+            if (preferences[uiStyle] == "HYPEROS") UiStyle.IOS
+            else
+                valueOfOrNull<UiStyle>(preferences[uiStyle] ?: UiStyle.MATERIAL.name)
+                    ?: UiStyle.MATERIAL
+        }
+
+    override suspend fun updateUiStyle(style: UiStyle) {
+        datastore.edit { settings -> settings[uiStyle] = style.name }
+    }
+
     override fun getSortOrderFlow(): Flow<SortOrder> =
         datastore.data.map { preferences ->
             val order = preferences[sortOrder] ?: SortOrder.TITLE_ASC.name
@@ -129,6 +145,18 @@ class OtherPreferencesImpl(private val datastore: DataStore<Preferences>) : Othe
 
     override suspend fun updateFonts(font: Fonts) {
         datastore.edit { settings -> settings[selectedFont] = font.name }
+    }
+
+    override fun getCustomFontFlow(): Flow<Pair<String?, String?>> =
+        datastore.data.map { prefs -> prefs[customFontPath] to prefs[customFontName] }
+
+    override suspend fun updateCustomFont(path: String?, name: String?) {
+        datastore.edit { settings ->
+            if (path == null) settings.remove(customFontPath)
+            else settings[customFontPath] = path
+            if (name == null) settings.remove(customFontName)
+            else settings[customFontName] = name
+        }
     }
 
     override fun getProgressiveBlurFlow(): Flow<Boolean> =

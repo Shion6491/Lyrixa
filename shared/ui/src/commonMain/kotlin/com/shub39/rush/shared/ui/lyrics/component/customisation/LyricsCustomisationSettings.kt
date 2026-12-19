@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.shub39.rush.shared.core.enums.CardColors
 import com.shub39.rush.shared.core.enums.LyricsAlignment
+import com.shub39.rush.shared.core.enums.Sources
 import com.shub39.rush.shared.ui.allBackgrounds
 import com.shub39.rush.shared.ui.audioDependentBackgrounds
 import com.shub39.rush.shared.ui.blurAvailable
@@ -329,6 +330,130 @@ fun LazyListScope.lyricsCustomisationSettings(
                     },
                     steps = 3,
                     valueRange = -2f..2f,
+                )
+            }
+        }
+    }
+
+    item {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.sync_and_providers),
+                style = MaterialTheme.typography.titleLarge.copy(fontFamily = flexFontRounded()),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ListItemCard(shape = leadingItemShape()) {
+                SettingSlider(
+                    title = stringResource(Res.string.lyrics_timing_offset),
+                    value = state.lyricsOffsetMs.toFloat(),
+                    onValueChange = {
+                        onAction(LyricsPageAction.OnLyricsOffsetChange(it.roundToInt()))
+                    },
+                    valueToShow =
+                        if (state.lyricsOffsetMs > 0) "+${state.lyricsOffsetMs} ms"
+                        else "${state.lyricsOffsetMs} ms",
+                    steps = 79,
+                    valueRange = -2000f..2000f,
+                )
+            }
+            ListItem(
+                colors = listItemColors(),
+                modifier = Modifier.clip(middleItemShape()),
+                content = { Text(text = stringResource(Res.string.canvas_wifi_only)) },
+                supportingContent = { Text(text = stringResource(Res.string.canvas_wifi_only_desc)) },
+                trailingContent = {
+                    ExpressiveSwitch(
+                        checked = state.canvasWifiOnly,
+                        onCheckedChange = {
+                            onAction(LyricsPageAction.OnCanvasWifiOnlyChange(it))
+                        },
+                    )
+                },
+            )
+            ListItemCard(shape = endItemShape()) {
+                ListSelect(
+                    title = stringResource(Res.string.preferred_provider),
+                    options =
+                        listOf<Sources?>(
+                            null,
+                            Sources.LRCLIB,
+                            Sources.LRC_RED,
+                            Sources.BINI_LYRICS,
+                            Sources.BETTER_LYRICS,
+                            Sources.BETTER_LYRICS_PORTATO,
+                            Sources.LYRICS_PLUS,
+                            Sources.UNISON,
+                            Sources.YOUTUBE_CAPTIONS,
+                            Sources.KUGOU,
+                            Sources.QQ_MUSIC,
+                            Sources.NETEASE,
+                            Sources.PETIT_LYRICS,
+                        ),
+                    selected = state.preferredProvider,
+                    onSelectedChange = {
+                        onAction(LyricsPageAction.OnPreferredProviderChange(it))
+                    },
+                    labelProvider = {
+                        Text(
+                            text = it?.displayName ?: stringResource(Res.string.provider_auto),
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee(),
+                        )
+                    },
+                )
+            }
+            ListItem(
+                colors = listItemColors(),
+                modifier = Modifier.clip(middleItemShape()),
+                content = { Text(text = stringResource(Res.string.lyrics_sources)) },
+                supportingContent = {
+                    Text(text = stringResource(Res.string.lyrics_sources_desc))
+                },
+            )
+            val allSources =
+                listOf(
+                    Sources.LRCLIB,
+                    Sources.LRC_RED,
+                    Sources.BINI_LYRICS,
+                    Sources.BETTER_LYRICS,
+                    Sources.BETTER_LYRICS_PORTATO,
+                    Sources.LYRICS_PLUS,
+                    Sources.UNISON,
+                    Sources.YOUTUBE_CAPTIONS,
+                    Sources.KUGOU,
+                    Sources.QQ_MUSIC,
+                    Sources.NETEASE,
+                    Sources.PETIT_LYRICS,
+                )
+            val enabled =
+                if (state.enabledProviders.isEmpty()) allSources.toSet()
+                else state.enabledProviders
+            allSources.forEachIndexed { index, source ->
+                ListItem(
+                    colors = listItemColors(),
+                    modifier =
+                        Modifier.clip(
+                            if (index == allSources.lastIndex) endItemShape()
+                            else middleItemShape()
+                        ),
+                    content = { Text(text = source.displayName) },
+                    trailingContent = {
+                        ExpressiveSwitch(
+                            checked = source in enabled,
+                            onCheckedChange = { checked ->
+                                val next =
+                                    if (checked) enabled + source else enabled - source
+                                onAction(
+                                    LyricsPageAction.OnEnabledProvidersChange(
+                                        if (next.size == allSources.size) emptySet() else next
+                                    )
+                                )
+                            },
+                        )
+                    },
                 )
             }
         }

@@ -19,13 +19,17 @@ package com.shub39.rush.shared.ui.saved.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +44,7 @@ import com.shub39.rush.shared.ui.saved.SavedPageAction
 import com.shub39.rush.shared.ui.saved.SavedPageState
 import org.jetbrains.compose.resources.painterResource
 import rush.shared.ui.generated.resources.Res
-import rush.shared.ui.generated.resources.meteor
+import rush.shared.ui.generated.resources.music
 import rush.shared.ui.generated.resources.search
 
 /** Floating bottom bar of the saved page, used on compact (portrait) windows. */
@@ -54,7 +58,13 @@ fun SavedPageToolbar(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier =
+            modifier
+                .animateContentSize()
+                .then(
+                    if (state.nowPlaying != null) Modifier.fillMaxWidth()
+                    else Modifier.wrapContentWidth()
+                ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -63,10 +73,9 @@ fun SavedPageToolbar(
                 nowPlaying = state.nowPlaying,
                 colors = state.extractedColors,
                 onClick = onNavigateToLyrics,
+                transparent = state.liquidGlass,
                 modifier = Modifier.weight(1f),
             )
-        } else {
-            Spacer(modifier = Modifier.weight(1f))
         }
 
         RushModeToggle(
@@ -102,8 +111,8 @@ fun RushModeToggle(
         modifier = modifier.size(IconButtonDefaults.mediumContainerSize()),
     ) {
         Icon(
-            painter = painterResource(Res.drawable.meteor),
-            contentDescription = "Rush Mode",
+            painter = painterResource(Res.drawable.music),
+            contentDescription = "Lyrixa Mode",
             modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
         )
     }
@@ -112,7 +121,14 @@ fun RushModeToggle(
 /** Opens the search sheet. */
 @Composable
 fun SearchFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FloatingActionButton(shape = CircleShape, onClick = onClick, modifier = modifier) {
+    FloatingActionButton(
+        shape = CircleShape,
+        onClick = onClick,
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+    ) {
         Icon(painter = painterResource(Res.drawable.search), contentDescription = "Search")
     }
 }

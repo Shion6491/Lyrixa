@@ -35,6 +35,23 @@ interface SongRepository {
         artist: String,
     ): Result<List<CorrectionSearchResult>, SourceError>
 
+    /**
+     * Looks for syllable-synced (TTML) lyrics for a saved song and stores them
+     * when found. Returns true when the song now has syllable lyrics.
+     */
+    suspend fun ensureSyllableLyrics(
+        id: Long,
+        title: String,
+        artist: String,
+        album: String?,
+    ): Boolean = false
+
+    /** Finds and stores cover art for a saved song that has none. */
+    suspend fun ensureArtwork(id: Long, title: String, artist: String): String? = null
+
+    /** Spotify Canvas video URL for the song, or null when unavailable. */
+    suspend fun getSpotifyCanvas(title: String, artist: String, album: String?): String? = null
+
     // database input/ output
     suspend fun insertSong(song: Song)
 

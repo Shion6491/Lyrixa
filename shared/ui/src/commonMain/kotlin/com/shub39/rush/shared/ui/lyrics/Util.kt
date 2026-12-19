@@ -25,7 +25,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.toArgb
@@ -46,6 +53,8 @@ import com.shub39.rush.shared.ui.component.GradientVisualizer
 import com.shub39.rush.shared.ui.component.HypnoticVisualizer
 import com.shub39.rush.shared.ui.component.WaveVisualizer
 import com.shub39.rush.shared.ui.generateGradientColors
+import com.shub39.rush.shared.ui.lyrics.component.CanvasVideoBackground
+import com.shub39.rush.shared.ui.lyrics.component.rememberIsWifiConnected
 
 expect fun calculateGlowMultiplier(waveData: List<Byte>?): Float
 
@@ -105,12 +114,22 @@ fun updateSelectedLines(
 }
 
 fun getCurrentLyricIndex(playbackPosition: Long, lyrics: List<Lyric>): Int {
-    return if (lyrics.indexOfLast { it.time <= playbackPosition } < 0) {
-        0
-    } else {
-        lyrics.indexOfLast { it.time <= playbackPosition }
-    }
+    val started = lyrics.indexOfLast { it.time <= playbackPosition }
+    if (started < 0) return 0
+    if (lyrics[started].text.isNotBlank()) return started
+
+    // Empty line = instrumental gap. Providers often stamp it before the
+    // previous line has finished, or only a moment before the next line,
+    // which yanked the highlight to the dots mid-lyric. Stay on the
+    // previous sung line unless this is a real, long gap.
+    val previous = (started - 1 downTo 0).firstOrNull { lyrics[it].text.isNotBlank() }
+        ?: return started
+    val next = lyrics.getOrNull(started + 1)
+    val gapMs = (next?.time ?: Long.MAX_VALUE) - lyrics[started].time
+    return if (gapMs < INSTRUMENTAL_MIN_GAP_MS) previous else started
 }
+
+const val INSTRUMENTAL_MIN_GAP_MS = 4_000L
 
 fun calculateLineProgress(currentTime: Long, startTime: Double, nextTime: Double?): Float {
     return nextTime?.let { nt ->
@@ -223,10 +242,36 @@ fun LyricsAlignment.toTransformOrigin(): TransformOrigin {
     }
 }
 
+
+/**
+ * Fades content in only around the vertical center: transparent at the top
+ * and bottom edges, fully visible in the middle. Layered over a strongly
+ * blurred copy of the same artwork, this gives a background whose blur is
+ * heavy at the edges and light in the center, where the cover art shows
+ * through almost clearly.
+ */
+private fun Modifier.centerFadeMask(): Modifier =
+    this.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                brush =
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.32f to Color.Black,
+                        0.68f to Color.Black,
+                        1f to Color.Transparent,
+                    ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+
 @Composable
 fun BoxScope.ApplyLyricsBackground(
     background: LyricsBackground,
     artUrl: String?,
+    canvasUrl: String? = null,
+    canvasWifiOnly: Boolean = true,
     cardBackground: Color,
     waveData: List<Byte>?,
     waveColors: WaveColors,
@@ -235,12 +280,80 @@ fun BoxScope.ApplyLyricsBackground(
 ) {
     when (background) {
         ALBUM_ART -> {
-            ArtFromUrl(imageUrl = artUrl, modifier = Modifier.blur(80.dp).matchParentSize())
+            // Heavy blur everywhere, then a lightly blurred copy faded in
+            // around the center so the cover art is almost clear there.
+            ArtFromUrl(
+                imageUrl = artUrl,
+                modifier =
+                    Modifier.matchParentSize()
+                        .scale(1.3f)
+                        .blur(60.dp, BlurredEdgeTreatment.Unbounded),
+            )
+            ArtFromUrl(
+                imageUrl = artUrl,
+                modifier =
+                    Modifier.matchParentSize()
+                        .scale(1.3f)
+                        .blur(6.dp, BlurredEdgeTreatment.Unbounded)
+                        .centerFadeMask(),
+            )
 
             Box(
                 modifier =
                     Modifier.matchParentSize().background(color = cardBackground.copy(alpha = 0.5f))
             )
+        }
+
+        SPOTIFY_CANVAS -> {
+            // Stream the Canvas video only on Wi-Fi; on mobile data show the
+            // cover art instead so the loop does not eat the data plan.
+            // A single Canvas layer: layering cover art over it made the
+            // video visibly move behind a static image.
+            if (canvasUrl != null && (!canvasWifiOnly || rememberIsWifiConnected())) {
+                CanvasVideoBackground(
+                    url = canvasUrl,
+                    modifier =
+                        Modifier.matchParentSize()
+                            .scale(1.25f)
+                            .blur(10.dp, BlurredEdgeTreatment.Unbounded),
+                )
+                // Heavier scrim toward the edges, clearer in the center.
+                Box(
+                    modifier =
+                        Modifier.matchParentSize()
+                            .background(
+                                brush =
+                                    Brush.verticalGradient(
+                                        0f to cardBackground.copy(alpha = 0.55f),
+                                        0.32f to cardBackground.copy(alpha = 0.18f),
+                                        0.68f to cardBackground.copy(alpha = 0.18f),
+                                        1f to cardBackground.copy(alpha = 0.55f),
+                                    )
+                            )
+                )
+            } else {
+                // No Canvas for this song, or on mobile data: gradient-blurred artwork.
+                ArtFromUrl(
+                    imageUrl = artUrl,
+                    modifier =
+                        Modifier.matchParentSize()
+                            .scale(1.35f)
+                            .blur(48.dp, BlurredEdgeTreatment.Unbounded),
+                )
+                ArtFromUrl(
+                    imageUrl = artUrl,
+                    modifier =
+                        Modifier.matchParentSize()
+                            .scale(1.35f)
+                            .blur(6.dp, BlurredEdgeTreatment.Unbounded)
+                            .centerFadeMask(),
+                )
+                Box(
+                    modifier =
+                        Modifier.matchParentSize()
+                            .background(color = cardBackground.copy(alpha = 0.35f))
+                )
+            }
         }
 
         WAVE -> {
@@ -278,6 +391,21 @@ fun BoxScope.ApplyLyricsBackground(
             )
         }
     }
+
+    // Muse's touch: a soft vignette so the background melts into the edges
+    // and the lyrics sit in a pool of light in the middle.
+    Box(
+        modifier =
+            Modifier.matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to cardBackground.copy(alpha = 0.55f),
+                        0.28f to Color.Transparent,
+                        0.72f to Color.Transparent,
+                        1f to cardBackground.copy(alpha = 0.65f),
+                    )
+                )
+    )
 }
 
 fun Song.toSongUi(): SongUi {
@@ -289,9 +417,18 @@ fun Song.toSongUi(): SongUi {
         sourceUrl = sourceUrl,
         artUrl = artUrl,
         lyrics = breakLyrics(lyrics),
-        syncedLyrics = syncedLyrics?.let { parseLyrics(it) },
+        // An empty/unparseable synced payload must count as absent: as a
+        // non-null empty list it switched the page to the synced view and
+        // rendered nothing even when plain lyrics existed.
+        syncedLyrics =
+            syncedLyrics?.let { parseLyrics(it) }?.takeIf { lines ->
+                lines.any { it.text.isNotBlank() }
+            },
         geniusLyrics = geniusLyrics?.let { breakLyrics(it) },
-        ttmlLyrics = ttmlLyrics?.let { TTMLParser.parseTTML(it) },
+        ttmlLyrics =
+            ttmlLyrics?.let { TTMLParser.parseTTML(it) }?.takeIf { lines ->
+                lines.any { it.words.isNotEmpty() || it.text.isNotBlank() }
+            },
     )
 }
 

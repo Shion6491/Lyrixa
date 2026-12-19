@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -60,7 +61,6 @@ import com.shub39.rush.shared.ui.detachedItemShape
 import com.shub39.rush.shared.ui.endItemShape
 import com.shub39.rush.shared.ui.leadingItemShape
 import com.shub39.rush.shared.ui.listItemColors
-import com.shub39.rush.shared.ui.middleItemShape
 import com.shub39.rush.shared.ui.setting.component.LicenseBottomSheet
 import com.shub39.rush.shared.ui.theme.flexFontEmphasis
 import com.shub39.rush.shared.ui.theme.flexFontRounded
@@ -131,74 +131,28 @@ fun About(versionName: String, onNavigateBack: () -> Unit, modifier: Modifier = 
 
 private fun LazyListScope.engagementLinks(uriHandler: UriHandler) {
     item {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            ListItem(
-                colors = listItemColors(),
-                leadingContent = {
-                    Icon(
-                        painter = painterResource(Res.drawable.buymeacoffee),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
+        ListItem(
+            colors = listItemColors(),
+            leadingContent = {
+                Icon(
+                    painter = painterResource(Res.drawable.github),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+            },
+            trailingContent = {
+                Icon(
+                    painter = painterResource(Res.drawable.open_link),
+                    contentDescription = null,
+                )
+            },
+            content = { Text(text = "GitHub") },
+            supportingContent = { Text(text = stringResource(Res.string.github_repo_desc)) },
+            modifier =
+                Modifier.clip(detachedItemShape()).clickable {
+                    uriHandler.openUri("https://github.com/Shion6491/Lyrixa")
                 },
-                trailingContent = {
-                    Icon(
-                        painter = painterResource(Res.drawable.open_link),
-                        contentDescription = null,
-                    )
-                },
-                content = { Text(text = stringResource(Res.string.bmc)) },
-                supportingContent = { Text(text = stringResource(Res.string.bmc_desc)) },
-                modifier =
-                    Modifier.clip(leadingItemShape()).clickable {
-                        uriHandler.openUri("https://buymeacoffee.com/shub39")
-                    },
-            )
-            ListItem(
-                colors = listItemColors(),
-                leadingContent = {
-                    Icon(
-                        painter = painterResource(Res.drawable.github),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                },
-                trailingContent = {
-                    Icon(
-                        painter = painterResource(Res.drawable.open_link),
-                        contentDescription = null,
-                    )
-                },
-                content = { Text(text = "GitHub Sponsors") },
-                supportingContent = { Text(text = "Support me through GitHub") },
-                modifier =
-                    Modifier.clip(middleItemShape()).clickable {
-                        uriHandler.openUri("https://github.com/sponsors/shub39")
-                    },
-            )
-            ListItem(
-                colors = listItemColors(),
-                leadingContent = {
-                    Icon(
-                        painter = painterResource(Res.drawable.translate),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                },
-                trailingContent = {
-                    Icon(
-                        painter = painterResource(Res.drawable.open_link),
-                        contentDescription = null,
-                    )
-                },
-                content = { Text(text = stringResource(Res.string.translate)) },
-                supportingContent = { Text(text = stringResource(Res.string.translate_desc)) },
-                modifier =
-                    Modifier.clip(endItemShape()).clickable {
-                        uriHandler.openUri("https://hosted.weblate.org/engage/rush/")
-                    },
-            )
-        }
+        )
     }
 }
 
@@ -221,10 +175,10 @@ private fun LazyListScope.aboutApp(versionName: String, uriHandler: UriHandler) 
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            painter = painterResource(Res.drawable.app_icon),
+                            painter = painterResource(Res.drawable.lyrixa_icon),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(32.dp),
+                            tint = Color.Unspecified,
+                            modifier = Modifier.size(48.dp),
                         )
                     }
 
@@ -232,10 +186,17 @@ private fun LazyListScope.aboutApp(versionName: String, uriHandler: UriHandler) 
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Rush",
+                            text = "Lyrixa",
                             style =
                                 MaterialTheme.typography.headlineMedium.copy(
                                     fontFamily = flexFontRounded()
+                                ),
+                        )
+                        Text(
+                            text = "Forked from Rush",
+                            style =
+                                MaterialTheme.typography.titleSmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),
                         )
                         Text(
@@ -247,25 +208,14 @@ private fun LazyListScope.aboutApp(versionName: String, uriHandler: UriHandler) 
                         )
                     }
 
-                    Row {
-                        FilledTonalIconButton(
-                            onClick = { uriHandler.openUri("https://discord.gg/nxA2hgtEKf") }
-                        ) {
-                            Icon(
-                                painter = painterResource(Res.drawable.discord),
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
-                        FilledTonalIconButton(
-                            onClick = { uriHandler.openUri("https://github.com/shub39/Rush") }
-                        ) {
-                            Icon(
-                                painter = painterResource(Res.drawable.github),
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
+                    FilledTonalIconButton(
+                        onClick = { uriHandler.openUri("https://github.com/Shion6491/Lyrixa") }
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.github),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
                     }
                 }
             }
@@ -295,7 +245,7 @@ private fun LazyListScope.aboutApp(versionName: String, uriHandler: UriHandler) 
 
                         Column {
                             Text(
-                                text = "Shubham Gorai",
+                                text = "Shion",
                                 style =
                                     MaterialTheme.typography.headlineSmall.copy(
                                         fontFamily = flexFontRounded()
@@ -315,11 +265,7 @@ private fun LazyListScope.aboutApp(versionName: String, uriHandler: UriHandler) 
                         modifier = Modifier.padding(start = 80.dp, top = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        listOf(
-                                "https://github.com/shub39" to Res.drawable.github,
-                                "https://shub39.github.io/" to Res.drawable.language,
-                                "mailto:cptnshubham39+rush_app@gmail.com" to Res.drawable.email,
-                            )
+                        listOf("https://github.com/Shion6491" to Res.drawable.github)
                             .forEach { pair ->
                                 FilledTonalIconButton(
                                     onClick = { uriHandler.openUri(pair.first) },

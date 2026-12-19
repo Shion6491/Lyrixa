@@ -20,14 +20,19 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
@@ -58,6 +63,8 @@ import com.shub39.rush.shared.core.enums.Fonts
 import com.shub39.rush.shared.ui.ContentMaxWidth
 import com.shub39.rush.shared.ui.component.ColorPickerDialog
 import com.shub39.rush.shared.ui.component.ExpressiveSwitch
+import com.shub39.rush.shared.ui.component.ListItemCard
+import com.shub39.rush.shared.ui.component.SettingSlider
 import com.shub39.rush.shared.ui.component.ExpressiveTopBar
 import com.shub39.rush.shared.ui.component.LazierColumn
 import com.shub39.rush.shared.ui.component.ListSelect
@@ -76,6 +83,8 @@ import com.shub39.rush.shared.ui.theme.flexFontEmphasis
 import com.shub39.rush.shared.ui.toFontRes
 import com.shub39.rush.shared.ui.toFullName
 import com.shub39.rush.shared.ui.toStringRes
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -91,7 +100,6 @@ fun LookAndFeelPage(
     onNavigateBack: () -> Unit,
 ) =
     PageFill(modifier = modifier) {
-        var colorPickerDialog by remember { mutableStateOf(false) }
 
         Scaffold(
             topBar = {
@@ -227,6 +235,15 @@ fun LookAndFeelPage(
                             }
                         }
 
+                        val fontPicker =
+                            rememberFilePickerLauncher(
+                                type = FileKitType.File(listOf("ttf", "otf"))
+                            ) { file ->
+                                if (file != null) {
+                                    onAction(SettingsPageAction.OnCustomFontPicked(file))
+                                }
+                            }
+
                         // font picker
                         Column(
                             modifier =
@@ -280,6 +297,222 @@ fun LookAndFeelPage(
                             }
                         }
 
+                        ListItem(
+                            content = { Text(text = stringResource(Res.string.custom_font_import)) },
+                            supportingContent = {
+                                Text(
+                                    text =
+                                        state.theme.customFontName
+                                            ?: stringResource(Res.string.custom_font_import_desc)
+                                )
+                            },
+                            trailingContent = {
+                                Button(onClick = { fontPicker.launch() }) {
+                                    Text(stringResource(Res.string.select))
+                                }
+                            },
+                            colors = listItemColors(),
+                            modifier = Modifier.clip(middleItemShape()),
+                        )
+
+                        Text(
+                            text = stringResource(Res.string.ui_style),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 8.dp, top = 8.dp),
+                        )
+                        val themeStyles =
+                            listOf(
+                                Triple(
+                                    com.shub39.rush.shared.core.enums.UiStyle.MATERIAL,
+                                    androidx.compose.ui.graphics.Color(0xFF2E7CF6),
+                                    androidx.compose.ui.graphics.Color(0xFFB8A6B8),
+                                ),
+                                Triple(
+                                    com.shub39.rush.shared.core.enums.UiStyle.ACOUSTIC,
+                                    androidx.compose.ui.graphics.Color(0xFFB07D2B),
+                                    androidx.compose.ui.graphics.Color(0xFFF3E2C2),
+                                ),
+                                Triple(
+                                    com.shub39.rush.shared.core.enums.UiStyle.MONOLITH,
+                                    androidx.compose.ui.graphics.Color(0xFFE60012),
+                                    androidx.compose.ui.graphics.Color(0xFF9A9A9A),
+                                ),
+                                Triple(
+                                    com.shub39.rush.shared.core.enums.UiStyle.IOS,
+                                    androidx.compose.ui.graphics.Color(0xFF34C759),
+                                    androidx.compose.ui.graphics.Color(0xFFD1D1D6),
+                                ),
+                            )
+                        themeStyles.chunked(2).forEach { rowStyles ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                rowStyles.forEach { (style, primary, secondary) ->
+                                    val selected = state.theme.uiStyle == style
+                                    Column(
+                                        modifier =
+                                            Modifier.weight(1f)
+                                                .clip(
+                                                    androidx.compose.foundation.shape
+                                                        .RoundedCornerShape(24.dp)
+                                                )
+                                                .background(
+                                                    if (selected) primary.copy(alpha = 0.18f)
+                                                    else
+                                                        MaterialTheme.colorScheme
+                                                            .surfaceContainer
+                                                )
+                                                .border(
+                                                    width = if (selected) 2.dp else 0.dp,
+                                                    color =
+                                                        if (selected) primary
+                                                        else
+                                                            androidx.compose.ui.graphics.Color
+                                                                .Transparent,
+                                                    shape =
+                                                        androidx.compose.foundation.shape
+                                                            .RoundedCornerShape(24.dp),
+                                                )
+                                                .clickable {
+                                                    onAction(
+                                                        SettingsPageAction.OnUiStyleChange(style)
+                                                    )
+                                                }
+                                                .padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Column(
+                                            modifier =
+                                                Modifier.fillMaxWidth()
+                                                    .clip(
+                                                        androidx.compose.foundation.shape
+                                                            .RoundedCornerShape(16.dp)
+                                                    )
+                                                    .background(
+                                                        MaterialTheme.colorScheme.surface
+                                                    )
+                                                    .padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement =
+                                                    Arrangement.SpaceBetween,
+                                            ) {
+                                                Box(
+                                                    modifier =
+                                                        Modifier.size(width = 44.dp, height = 8.dp)
+                                                            .clip(
+                                                                androidx.compose.foundation.shape
+                                                                    .RoundedCornerShape(4.dp)
+                                                            )
+                                                            .background(
+                                                                MaterialTheme.colorScheme.onSurface
+                                                            )
+                                                )
+                                                Box(
+                                                    modifier =
+                                                        Modifier.size(10.dp)
+                                                            .clip(
+                                                                androidx.compose.foundation.shape
+                                                                    .CircleShape
+                                                            )
+                                                            .background(primary)
+                                                )
+                                            }
+                                            Row(
+                                                horizontalArrangement =
+                                                    Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                Box(
+                                                    modifier =
+                                                        Modifier.weight(1f)
+                                                            .height(18.dp)
+                                                            .clip(
+                                                                androidx.compose.foundation.shape
+                                                                    .RoundedCornerShape(9.dp)
+                                                            )
+                                                            .background(primary)
+                                                )
+                                                Box(
+                                                    modifier =
+                                                        Modifier.weight(1f)
+                                                            .height(18.dp)
+                                                            .clip(
+                                                                androidx.compose.foundation.shape
+                                                                    .RoundedCornerShape(9.dp)
+                                                            )
+                                                            .background(secondary)
+                                                )
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment =
+                                                androidx.compose.ui.Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = style.displayName,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color =
+                                                    if (selected) primary
+                                                    else MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            if (selected) {
+                                                Box(
+                                                    modifier =
+                                                        Modifier.size(24.dp)
+                                                            .clip(
+                                                                androidx.compose.foundation.shape
+                                                                    .CircleShape
+                                                            )
+                                                            .background(primary),
+                                                    contentAlignment =
+                                                        androidx.compose.ui.Alignment.Center,
+                                                ) {
+                                                    Text(
+                                                        text = "✓",
+                                                        color =
+                                                            androidx.compose.ui.graphics.Color
+                                                                .White,
+                                                        style =
+                                                            MaterialTheme.typography.labelMedium,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if (rowStyles.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+
+                        ListItem(
+                            content = { Text(text = "Liquid Glass") },
+                            supportingContent = {
+                                Text(
+                                    text =
+                                        if (state.liquidGlass) "Liquid Glass" else "Material"
+                                )
+                            },
+                            trailingContent = {
+                                ExpressiveSwitch(
+                                    checked = state.liquidGlass,
+                                    onCheckedChange = {
+                                        onAction(SettingsPageAction.OnLiquidGlassChange(it))
+                                    },
+                                )
+                            },
+                            colors = listItemColors(),
+                            modifier = Modifier.clip(middleItemShape()),
+                        )
+
                         if (!state.theme.materialTheme) {
                             // amoled switch
                             ListItem(
@@ -300,50 +533,10 @@ fun LookAndFeelPage(
                                 modifier = Modifier.clip(middleItemShape()),
                             )
 
-                            // seed color picker
-                            ListItem(
-                                content = { Text(text = stringResource(Res.string.seed_color)) },
-                                supportingContent = {
-                                    Text(text = stringResource(Res.string.seed_color_desc))
-                                },
-                                trailingContent = {
-                                    IconButton(
-                                        onClick = { colorPickerDialog = true },
-                                        enabled = isProUser,
-                                        colors =
-                                            IconButtonDefaults.iconButtonColors(
-                                                containerColor = Color(state.theme.seedColor),
-                                                contentColor =
-                                                    contentColorFor(Color(state.theme.seedColor)),
-                                            ),
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(Res.drawable.edit),
-                                            contentDescription = "Select Color",
-                                        )
-                                    }
-                                },
-                                colors = listItemColors(),
-                                modifier = Modifier.clip(middleItemShape()),
-                            )
-
-                            // palette style picker
-                            PaletteStylePicker(
-                                theme = state.theme,
-                                onChange = { onAction(SettingsPageAction.OnPaletteChange(it)) },
-                                enabled = isProUser,
-                            )
                         }
                     }
                 }
             }
         }
 
-        if (colorPickerDialog) {
-            ColorPickerDialog(
-                initialColor = Color(state.theme.seedColor),
-                onSelect = { onAction(SettingsPageAction.OnSeedColorChange(it.toArgb())) },
-                onDismiss = { colorPickerDialog = false },
-            )
-        }
-    }
+}

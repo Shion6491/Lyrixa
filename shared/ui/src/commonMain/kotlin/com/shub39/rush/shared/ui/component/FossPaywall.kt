@@ -41,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.shub39.rush.shared.ui.endItemShape
 import com.shub39.rush.shared.ui.leadingItemShape
 import com.shub39.rush.shared.ui.theme.flexFontRounded
 import org.jetbrains.compose.resources.painterResource
@@ -96,51 +95,23 @@ fun FossPaywall(modifier: Modifier = Modifier) {
                     )
                 }
 
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                FilledTonalButton(
+                    onClick = { uriHandler.openUri("https://github.com/Shion6491/Lyrixa") },
+                    shape = leadingItemShape(),
+                    modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight),
                 ) {
-                    FilledTonalButton(
-                        onClick = { uriHandler.openUri("https://buymeacoffee.com/shub39") },
-                        shape = leadingItemShape(),
-                        modifier =
-                            Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight),
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.buymeacoffee),
-                            contentDescription = "Buy me a coffee",
-                            modifier = Modifier.size(ButtonDefaults.MediumIconSize),
-                        )
+                    Icon(
+                        painter = painterResource(Res.drawable.github),
+                        contentDescription = "GitHub",
+                        modifier = Modifier.size(ButtonDefaults.MediumIconSize),
+                    )
 
-                        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
 
-                        Text(
-                            text = stringResource(Res.string.bmc),
-                            style =
-                                ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight),
-                        )
-                    }
-
-                    FilledTonalButton(
-                        onClick = { uriHandler.openUri("https://github.com/sponsors/shub39") },
-                        shape = endItemShape(),
-                        modifier =
-                            Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight),
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.github),
-                            contentDescription = "GitHub Sponsors",
-                            modifier = Modifier.size(ButtonDefaults.MediumIconSize),
-                        )
-
-                        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-
-                        Text(
-                            text = "GitHub Sponsors",
-                            style =
-                                ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight),
-                        )
-                    }
+                    Text(
+                        text = "GitHub",
+                        style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight),
+                    )
                 }
             }
         }

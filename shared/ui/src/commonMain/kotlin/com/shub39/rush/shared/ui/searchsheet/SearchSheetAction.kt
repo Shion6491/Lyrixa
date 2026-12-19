@@ -21,6 +21,9 @@ import com.shub39.rush.shared.core.dataclasses.SearchResult
 sealed interface SearchSheetAction {
     data class OnQueryChange(val query: String) : SearchSheetAction
 
+    /** Explicit search (keyboard search key): runs even for 1-char or unchanged queries. */
+    data object OnSearchSubmit : SearchSheetAction
+
     /** Opens a song that is already saved locally. */
     data class OnSavedCardClicked(val id: Long) : SearchSheetAction
 

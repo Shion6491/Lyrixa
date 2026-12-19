@@ -7,6 +7,8 @@ accompanist = "0.37.3"
 colorpicker = "1.3.0"
 compose-multiplatform = "1.13.0"
 filekit = "0.17.1"
+backdrop = "1.0.6"
+androidx-media = "1.7.0"
 materialkolor = "5.0.1"
 splashscreen = "1.2.0"
 androidx-test-runner = "1.7.0"
@@ -76,6 +78,8 @@ koin-annotations = { module = "io.insert-koin:koin-annotations", version.ref = "
 
 # Others
 filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekit" }
+backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
+androidx-media = { module = "androidx.media:media", version.ref = "androidx-media" }
 filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekit" }
 kmpalette-core = { module = "com.kmpalette:kmpalette-core", version.ref = "kmpalette" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }

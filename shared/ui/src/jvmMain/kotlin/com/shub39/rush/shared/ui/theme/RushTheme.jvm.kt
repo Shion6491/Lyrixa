@@ -17,6 +17,7 @@
 package com.shub39.rush.shared.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
@@ -29,19 +30,46 @@ import com.shub39.rush.shared.ui.toMPaletteStyle
 
 @Composable
 actual fun RushTheme(theme: Theme, content: @Composable (() -> Unit)) {
-    CompositionLocalProvider(LocalProgressiveBlurEnabled provides theme.isProgressiveBlurEnabled) {
+    val isDark =
+        when (theme.appTheme) {
+            AppTheme.SYSTEM -> isSystemInDarkTheme()
+            AppTheme.DARK -> true
+            AppTheme.LIGHT -> false
+        }
+
+    val styleTypography =
+        when (theme.uiStyle) {
+            com.shub39.rush.shared.core.enums.UiStyle.MONOLITH ->
+                provideTypography(androidx.compose.ui.text.font.FontFamily.Monospace)
+            com.shub39.rush.shared.core.enums.UiStyle.ACOUSTIC ->
+                provideTypography(androidx.compose.ui.text.font.FontFamily.Serif)
+            else -> null
+        }
+
+    CompositionLocalProvider(
+        LocalProgressiveBlurEnabled provides theme.isProgressiveBlurEnabled,
+        com.shub39.rush.shared.ui.LocalUiStyle provides theme.uiStyle,
+    ) {
         DynamicMaterialTheme(
             seedColor = Color(theme.seedColor),
-            isDark =
-                when (theme.appTheme) {
-                    AppTheme.SYSTEM -> isSystemInDarkTheme()
-                    AppTheme.DARK -> true
-                    AppTheme.LIGHT -> false
-                },
+            isDark = isDark,
             isAmoled = theme.withAmoled,
             style = theme.style.toMPaletteStyle(),
-            typography = provideTypography(theme.font.toFontRes()),
-            content = content,
-        )
+            typography =
+                styleTypography
+                    ?: if (theme.font == com.shub39.rush.shared.core.enums.Fonts.CUSTOM) {
+                    theme.customFontPath?.let { loadCustomFontFamily(it) }
+                        ?.let { provideTypography(it) }
+                        ?: provideTypography(theme.font.toFontRes())
+                } else {
+                    provideTypography(theme.font.toFontRes())
+                },
+        ) {
+            MaterialTheme(
+                colorScheme = MaterialTheme.colorScheme.lyrixa(isDark, theme.seedColor, theme.uiStyle),
+                typography = MaterialTheme.typography,
+                content = content,
+            )
+        }
     }
 }
