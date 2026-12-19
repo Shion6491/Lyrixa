@@ -90,6 +90,8 @@ sealed interface LyricsPageAction {
 
     data class OnPreferredProviderChange(val provider: Sources?) : LyricsPageAction
 
+    data class OnEnabledProvidersChange(val providers: Set<Sources>) : LyricsPageAction
+
     data class OnCanvasWifiOnlyChange(val enabled: Boolean) : LyricsPageAction
 
     data class OnLiquidGlassChange(val enabled: Boolean) : LyricsPageAction

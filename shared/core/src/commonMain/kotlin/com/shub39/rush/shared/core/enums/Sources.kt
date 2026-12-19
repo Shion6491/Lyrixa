@@ -27,5 +27,7 @@ enum class Sources(val displayName: String) {
     UNISON("Unison"),
     YOUTUBE_CAPTIONS("YouTube captions"),
     NETEASE("NetEase Cloud Music"),
+    KUGOU("Kugou"),
+    QQ_MUSIC("QQ Music"),
     PETIT_LYRICS("PetitLyrics"),
 }

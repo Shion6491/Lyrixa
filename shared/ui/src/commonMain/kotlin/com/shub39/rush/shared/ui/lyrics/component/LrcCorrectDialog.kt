@@ -19,6 +19,7 @@ package com.shub39.rush.shared.ui.lyrics.component
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -135,6 +137,33 @@ fun LrcCorrectDialog(
             }
 
             var expandedIndex: Int? by remember { mutableStateOf(null) }
+            var selectedSources by remember {
+                mutableStateOf<Set<com.shub39.rush.shared.core.enums.Sources>>(emptySet())
+            }
+            val availableSources =
+                state.lrcCorrect.searchResults.map { it.source }.distinct()
+            if (availableSources.size > 1) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                ) {
+                    availableSources.forEach { source ->
+                        FilterChip(
+                            selected = source in selectedSources,
+                            onClick = {
+                                selectedSources =
+                                    if (source in selectedSources) selectedSources - source
+                                    else selectedSources + source
+                                expandedIndex = null
+                            },
+                            label = { Text(text = source.displayName) },
+                        )
+                    }
+                }
+            }
+            val visibleResults =
+                if (selectedSources.isEmpty()) state.lrcCorrect.searchResults
+                else state.lrcCorrect.searchResults.filter { it.source in selectedSources }
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 contentPadding = PaddingValues(top = 16.dp, bottom = 60.dp),
@@ -142,13 +171,13 @@ fun LrcCorrectDialog(
                     Modifier.padding(horizontal = 16.dp)
                         .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
             ) {
-                itemsIndexed(items = state.lrcCorrect.searchResults, key = { index, _ -> index }) {
+                itemsIndexed(items = visibleResults, key = { index, _ -> index }) {
                     index,
                     result ->
                     ListItem(
                         selected = expandedIndex == index,
                         shapes =
-                            segmentedListItemShapes(index, state.lrcCorrect.searchResults.size),
+                            segmentedListItemShapes(index, visibleResults.size),
                         colors = listItemColors(),
                         onClick = { expandedIndex = if (expandedIndex == index) null else index },
                         overlineContent = {
@@ -164,7 +193,7 @@ fun LrcCorrectDialog(
                                             is SyllableSyncedLyricsSearchResult ->
                                                 Res.string.syllable_synced_lyrics
                                         }
-                                    ),
+                                    ) + " · " + result.source.displayName,
                                 style = MaterialTheme.typography.labelSmall,
                             )
                         },

@@ -387,6 +387,8 @@ fun LazyListScope.lyricsCustomisationSettings(
                             Sources.LYRICS_PLUS,
                             Sources.UNISON,
                             Sources.YOUTUBE_CAPTIONS,
+                            Sources.KUGOU,
+                            Sources.QQ_MUSIC,
                             Sources.NETEASE,
                             Sources.PETIT_LYRICS,
                         ),
@@ -399,6 +401,57 @@ fun LazyListScope.lyricsCustomisationSettings(
                             text = it?.displayName ?: stringResource(Res.string.provider_auto),
                             maxLines = 1,
                             modifier = Modifier.basicMarquee(),
+                        )
+                    },
+                )
+            }
+            ListItem(
+                colors = listItemColors(),
+                modifier = Modifier.clip(middleItemShape()),
+                content = { Text(text = stringResource(Res.string.lyrics_sources)) },
+                supportingContent = {
+                    Text(text = stringResource(Res.string.lyrics_sources_desc))
+                },
+            )
+            val allSources =
+                listOf(
+                    Sources.LRCLIB,
+                    Sources.LRC_RED,
+                    Sources.BINI_LYRICS,
+                    Sources.BETTER_LYRICS,
+                    Sources.BETTER_LYRICS_PORTATO,
+                    Sources.LYRICS_PLUS,
+                    Sources.UNISON,
+                    Sources.YOUTUBE_CAPTIONS,
+                    Sources.KUGOU,
+                    Sources.QQ_MUSIC,
+                    Sources.NETEASE,
+                    Sources.PETIT_LYRICS,
+                )
+            val enabled =
+                if (state.enabledProviders.isEmpty()) allSources.toSet()
+                else state.enabledProviders
+            allSources.forEachIndexed { index, source ->
+                ListItem(
+                    colors = listItemColors(),
+                    modifier =
+                        Modifier.clip(
+                            if (index == allSources.lastIndex) endItemShape()
+                            else middleItemShape()
+                        ),
+                    content = { Text(text = source.displayName) },
+                    trailingContent = {
+                        ExpressiveSwitch(
+                            checked = source in enabled,
+                            onCheckedChange = { checked ->
+                                val next =
+                                    if (checked) enabled + source else enabled - source
+                                onAction(
+                                    LyricsPageAction.OnEnabledProvidersChange(
+                                        if (next.size == allSources.size) emptySet() else next
+                                    )
+                                )
+                            },
                         )
                     },
                 )

@@ -179,6 +179,9 @@ class LyricsVM(
             is LyricsPageAction.OnPreferredProviderChange ->
                 viewModelScope.launch { lyricsPrefs.updatePreferredProvider(action.provider) }
 
+            is LyricsPageAction.OnEnabledProvidersChange ->
+                viewModelScope.launch { lyricsPrefs.updateEnabledProviders(action.providers) }
+
             is LyricsPageAction.OnCanvasWifiOnlyChange ->
                 viewModelScope.launch { lyricsPrefs.updateCanvasWifiOnly(action.enabled) }
 

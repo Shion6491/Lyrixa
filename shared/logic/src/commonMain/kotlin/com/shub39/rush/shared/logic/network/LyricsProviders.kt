@@ -741,6 +741,136 @@ class PetitLyricsApi : LyricsProviderClient {
  * unreliable without an account, so it would mostly add latency and breakage.
  */
 @Single
+/**
+ * Kugou — line-synced LRC. Search by keyword for the song hash, then the
+ * lyrics candidate download returns base64 LRC. The search endpoint only
+ * answers over plain HTTP.
+ */
+@Single
+class KugouApi : LyricsProviderClient {
+    override val source = Sources.KUGOU
+    private val client by lazy { providerHttpClient() }
+
+    @OptIn(ExperimentalEncodingApi::class)
+    override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? =
+        providerCall {
+            val keyword = "${getMainTitle(title)} ${getMainArtist(artist)}".trim()
+            val search =
+                client.get("http://mobilecdn.kugou.com/api/v3/search/song") {
+                    header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                    parameter("format", "json")
+                    parameter("keyword", keyword)
+                    parameter("page", 1)
+                    parameter("pagesize", 10)
+                }
+            if (!search.status.isSuccess()) return@providerCall null
+            val infos =
+                providerJson.parseToJsonElement(search.bodyAsText()).jsonObject
+                    .obj("data")?.array("info") ?: return@providerCall null
+            val hit =
+                infos.mapNotNull { it as? JsonObject }.firstOrNull { candidate ->
+                    !candidate.string("hash").isNullOrBlank() &&
+                        LyricsFormat.matches(
+                            title, artist,
+                            candidate.string("songname"), candidate.string("singername"),
+                        )
+                } ?: return@providerCall null
+            val hash = hit.string("hash")!!
+            val candidateSearch =
+                client.get("https://lyrics.kugou.com/search") {
+                    header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                    parameter("ver", 1)
+                    parameter("man", "yes")
+                    parameter("client", "mobi")
+                    parameter("hash", hash)
+                }
+            if (!candidateSearch.status.isSuccess()) return@providerCall null
+            val candidate =
+                providerJson.parseToJsonElement(candidateSearch.bodyAsText()).jsonObject
+                    .array("candidates")?.firstOrNull() as? JsonObject
+                    ?: return@providerCall null
+            val id = candidate.string("id") ?: return@providerCall null
+            val accessKey = candidate.string("accesskey") ?: return@providerCall null
+            val download =
+                client.get("https://lyrics.kugou.com/download") {
+                    header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                    parameter("ver", 1)
+                    parameter("client", "pc")
+                    parameter("id", id)
+                    parameter("accesskey", accessKey)
+                    parameter("fmt", "lrc")
+                    parameter("charset", "utf8")
+                }
+            if (!download.status.isSuccess()) return@providerCall null
+            val content =
+                providerJson.parseToJsonElement(download.bodyAsText()).jsonObject
+                    .string("content") ?: return@providerCall null
+            val lrc = Base64.Default.decode(content).decodeToString().trim().trim('\uFEFF')
+            if (!LyricsFormat.isLrc(lrc)) return@providerCall null
+            ProviderLyrics(
+                source = source,
+                plainLyrics = LyricsFormat.lrcToPlain(lrc),
+                syncedLyrics = lrc,
+                attribution = "Lyrics from Kugou",
+            )
+        }
+}
+
+/**
+ * QQ Music — line-synced LRC. Smartbox search for the song mid, then the
+ * lyric endpoint with a y.qq.com referer.
+ */
+@Single
+class QQMusicApi : LyricsProviderClient {
+    override val source = Sources.QQ_MUSIC
+    private val client by lazy { providerHttpClient() }
+
+    override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? =
+        providerCall {
+            val keyword = "${getMainTitle(title)} ${getMainArtist(artist)}".trim()
+            val search =
+                client.get("https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg") {
+                    header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                    header(HttpHeaders.Referrer, "https://y.qq.com/")
+                    parameter("key", keyword)
+                    parameter("format", "json")
+                }
+            if (!search.status.isSuccess()) return@providerCall null
+            val songs =
+                providerJson.parseToJsonElement(search.bodyAsText()).jsonObject
+                    .obj("data")?.obj("song")?.array("itemlist") ?: return@providerCall null
+            val hit =
+                songs.mapNotNull { it as? JsonObject }.firstOrNull { candidate ->
+                    !candidate.string("mid").isNullOrBlank() &&
+                        LyricsFormat.matches(
+                            title, artist,
+                            candidate.string("name"), candidate.string("singer"),
+                        )
+                } ?: return@providerCall null
+            val mid = hit.string("mid")!!
+            val lyricResponse =
+                client.get("https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg") {
+                    header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                    header(HttpHeaders.Referrer, "https://y.qq.com/portal/player.html")
+                    parameter("songmid", mid)
+                    parameter("format", "json")
+                    parameter("nobase64", 1)
+                    parameter("g_tk", 5381)
+                }
+            if (!lyricResponse.status.isSuccess()) return@providerCall null
+            val lrc =
+                providerJson.parseToJsonElement(lyricResponse.bodyAsText()).jsonObject
+                    .string("lyric")?.trim() ?: return@providerCall null
+            if (!LyricsFormat.isLrc(lrc)) return@providerCall null
+            ProviderLyrics(
+                source = source,
+                plainLyrics = LyricsFormat.lrcToPlain(lrc),
+                syncedLyrics = lrc,
+                attribution = "Lyrics from QQ Music",
+            )
+        }
+}
+
 class LyricsProviders(
     private val lrcRed: LrcRedApi,
     biniLyrics: BiniLyricsApi,
@@ -749,6 +879,8 @@ class LyricsProviders(
     lyricsPlus: LyricsPlusApi,
     unison: UnisonApi,
     youTubeCaptions: YouTubeCaptionsApi,
+    kugou: KugouApi,
+    qqMusic: QQMusicApi,
     private val netEase: NetEaseApi,
     petitLyrics: PetitLyricsApi,
 ) {
@@ -760,6 +892,8 @@ class LyricsProviders(
         lyricsPlus,
         unison,
         youTubeCaptions,
+        kugou,
+        qqMusic,
         netEase,
         petitLyrics,
     )
@@ -845,6 +979,7 @@ class LyricsProviders(
         album: String?,
         preferred: Sources? = null,
         exclude: Sources? = null,
+        excludeSources: Set<Sources> = emptySet(),
     ): ProviderLyrics? =
         fetchChain(
                 title,
@@ -852,7 +987,7 @@ class LyricsProviders(
                 album,
                 preferred,
                 only = TTML_SOURCES,
-                exclude = setOfNotNull(exclude),
+                exclude = setOfNotNull(exclude) + excludeSources,
             )
             .let { results ->
                 results.firstOrNull {
@@ -891,5 +1026,7 @@ class LyricsProviders(
         artist: String,
         album: String?,
         preferred: Sources? = null,
-    ): List<ProviderLyrics> = fetchChain(title, artist, album, preferred)
+        excludeSources: Set<Sources> = emptySet(),
+    ): List<ProviderLyrics> =
+        fetchChain(title, artist, album, preferred, exclude = excludeSources)
 }

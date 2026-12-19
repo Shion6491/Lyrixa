@@ -16,14 +16,18 @@
  */
 package com.shub39.rush.shared.core.interfaces
 
+import com.shub39.rush.shared.core.enums.Sources
+
 sealed interface CorrectionSearchResult {
     val title: String
     val artist: String
+    val source: Sources
 
     data class PlainLyricsSearchResult(
         val plainLyrics: String,
         override val title: String,
         override val artist: String,
+        override val source: Sources = Sources.LRCLIB,
     ) : CorrectionSearchResult
 
     data class LineSyncedLyricsSearchResult(
@@ -31,6 +35,7 @@ sealed interface CorrectionSearchResult {
         val plainLyrics: String,
         override val title: String,
         override val artist: String,
+        override val source: Sources = Sources.LRCLIB,
     ) : CorrectionSearchResult
 
     data class SyllableSyncedLyricsSearchResult(
@@ -38,5 +43,6 @@ sealed interface CorrectionSearchResult {
         val plainLyrics: String = "",
         override val title: String,
         override val artist: String,
+        override val source: Sources = Sources.LRCLIB,
     ) : CorrectionSearchResult
 }

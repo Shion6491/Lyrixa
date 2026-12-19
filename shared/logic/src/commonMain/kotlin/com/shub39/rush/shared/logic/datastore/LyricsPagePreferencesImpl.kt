@@ -25,6 +25,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.shub39.rush.shared.core.dataclasses.LyricsPrefs
@@ -62,6 +63,7 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
         private val canvasWifiOnly = booleanPreferencesKey("canvas_wifi_only")
         private val liquidGlass = booleanPreferencesKey("liquid_glass")
         private val liquidGlassAlpha = floatPreferencesKey("liquid_glass_alpha")
+        private val enabledProviders = stringSetPreferencesKey("enabled_providers")
     }
 
     override suspend fun reset() {
@@ -99,7 +101,12 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
                     preferredProvider =
                         prefs[preferredProvider]?.let { valueOfOrNull<Sources>(it) },
                     canvasWifiOnly = prefs[canvasWifiOnly] ?: true,
-                    liquidGlass = prefs[liquidGlass] ?: true
+                    liquidGlass = prefs[liquidGlass] ?: true,
+                    enabledProviders =
+                        prefs[enabledProviders]
+                            ?.mapNotNull { valueOfOrNull<Sources>(it) }
+                            ?.toSet()
+                            ?: emptySet()
                 )
             }
 
@@ -191,6 +198,16 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
 
     override suspend fun updateLiquidGlassAlpha(alpha: Float) {
         dataStore.edit { it[liquidGlassAlpha] = alpha.coerceIn(0f, 0.6f) }
+    }
+
+    override fun getEnabledProvidersFlow(): Flow<Set<Sources>> =
+        dataStore.data.map { prefs ->
+            prefs[enabledProviders]?.mapNotNull { valueOfOrNull<Sources>(it) }?.toSet()
+                ?: emptySet()
+        }
+
+    override suspend fun updateEnabledProviders(providers: Set<Sources>) {
+        dataStore.edit { it[enabledProviders] = providers.map { p -> p.name }.toSet() }
     }
 
     override fun getFullScreenFlow(): Flow<Boolean> =

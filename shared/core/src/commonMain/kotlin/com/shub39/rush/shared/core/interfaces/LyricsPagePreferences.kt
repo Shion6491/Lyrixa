@@ -112,4 +112,8 @@ interface LyricsPagePreferences {
     fun getLiquidGlassAlphaFlow(): Flow<Float>
 
     suspend fun updateLiquidGlassAlpha(alpha: Float)
+
+    fun getEnabledProvidersFlow(): Flow<Set<Sources>>
+
+    suspend fun updateEnabledProviders(providers: Set<Sources>)
 }

@@ -134,6 +134,9 @@ data class LyricsPageState(
     val preferredProvider: Sources?
         get() = prefs.preferredProvider
 
+    val enabledProviders: Set<Sources>
+        get() = prefs.enabledProviders
+
     val canvasWifiOnly: Boolean
         get() = prefs.canvasWifiOnly
 
