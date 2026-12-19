@@ -32,6 +32,7 @@ import com.shub39.rush.shared.logic.mappers.toSongEntity
 import com.shub39.rush.shared.logic.network.GeniusApi
 import com.shub39.rush.shared.logic.network.LrcLibApi
 import com.shub39.rush.shared.logic.network.LyricsFormat
+import com.shub39.rush.shared.core.util.TTMLParser
 import com.shub39.rush.shared.logic.network.LyricsProviders
 import com.shub39.rush.shared.logic.network.ProviderLyrics
 import com.shub39.rush.shared.logic.network.SpotifyCanvasApi
@@ -101,7 +102,10 @@ class RushRepository(
                     }
                 }
             val preferredLyrics = firstRound.firstOrNull { it.source == preferred }
-            val syllableLyrics = firstRound.firstOrNull { it.ttmlLyrics != null }
+            val syllableLyrics =
+                firstRound.firstOrNull {
+                    it.ttmlLyrics?.let { ttml -> TTMLParser.hasWordTiming(ttml) } == true
+                } ?: firstRound.firstOrNull { it.ttmlLyrics != null }
             val preferredHasSynced =
                 preferredLyrics?.ttmlLyrics != null || preferredLyrics?.syncedLyrics != null
             val providerLyrics =

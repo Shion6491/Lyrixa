@@ -19,12 +19,40 @@ package com.shub39.rush.shared.core.util
 import com.shub39.rush.shared.core.dataclasses.ParsedLine
 import com.shub39.rush.shared.core.dataclasses.ParsedWord
 import com.shub39.rush.shared.core.dataclasses.SpanInfo
+import com.shub39.rush.shared.core.dataclasses.effectiveEndTime
 
 object TTMLParser {
 
     fun isValidTTML(ttml: String): Boolean {
         val parsedLines = parseTTML(ttml)
         return parsedLines.any { it.words.isNotEmpty() }
+    }
+
+    /** True when the TTML carries real per-word span timings, not just line timings. */
+    fun hasWordTiming(ttml: String): Boolean =
+        Regex("""<span\s+[^>]*begin=""").containsMatchIn(ttml)
+
+    /**
+     * Line-timed TTML (no word spans) gets word timings synthesized by
+     * distributing the line duration across its words in proportion to
+     * their length, so it still renders with the syllable highlight
+     * instead of as flat line text.
+     */
+    private fun synthesizeWords(text: String, start: Double, end: Double): List<ParsedWord> {
+        if (end <= start || text.isBlank()) return emptyList()
+        val tokens =
+            if (text.contains(' ')) text.split(Regex("\s+")).filter { it.isNotEmpty() }
+            else text.map { it.toString() }.filter { it.isNotBlank() }
+        if (tokens.isEmpty()) return emptyList()
+        val totalWeight = tokens.sumOf { it.length.coerceAtLeast(1) }.toDouble()
+        var cursor = start
+        return tokens.mapIndexed { index, token ->
+            val duration = (end - start) * token.length.coerceAtLeast(1) / totalWeight
+            val wordEnd = if (index == tokens.lastIndex) end else cursor + duration
+            ParsedWord(text = token, startTime = cursor, endTime = wordEnd).also {
+                cursor = wordEnd
+            }
+        }
     }
 
     private fun Map<String, String>.getAttributeByLocalName(localName: String): String {
@@ -117,9 +145,12 @@ object TTMLParser {
                     }
                 }
 
-                val words = mergeSpansIntoWords(spanInfos)
-                val lineText = words.joinToString(" ") { it.text }
+                val endTime = pAttributes["end"]?.let { parseTime(it) } ?: 0.0
+                val parsedWords = mergeSpansIntoWords(spanInfos)
+                val lineText = parsedWords.joinToString(" ") { it.text }
                 val finalText = lineText.ifEmpty { getDirectTextContent(pContent).trim() }
+                val words =
+                    parsedWords.ifEmpty { synthesizeWords(finalText, startTime, endTime) }
 
                 if (finalText.isNotEmpty()) {
                     lines.add(
@@ -128,6 +159,7 @@ object TTMLParser {
                             startTime = startTime,
                             words = words,
                             agent = agent,
+                            endTime = endTime,
                             isBackground = false,
                             backgroundLines = backgroundLines,
                         )
@@ -146,7 +178,7 @@ object TTMLParser {
                 add(line)
                 val nextLine = lines.getOrNull(index + 1)
                 if (nextLine != null) {
-                    val currentLineEnd = line.words.lastOrNull()?.endTime ?: line.startTime
+                    val currentLineEnd = line.effectiveEndTime
                     val nextLineStart = nextLine.startTime
                     if (nextLineStart - currentLineEnd > 5.0) {
                         add(ParsedLine(text = "", startTime = currentLineEnd, words = emptyList()))

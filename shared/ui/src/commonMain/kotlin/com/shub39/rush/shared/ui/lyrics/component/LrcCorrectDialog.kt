@@ -162,7 +162,12 @@ fun LrcCorrectDialog(
                                             is PlainLyricsSearchResult -> Res.string.plain_lyrics
 
                                             is SyllableSyncedLyricsSearchResult ->
-                                                Res.string.syllable_synced_lyrics
+                                                if (
+                                                    com.shub39.rush.shared.core.util.TTMLParser
+                                                        .hasWordTiming(result.syllableSyncedLyrics)
+                                                )
+                                                    Res.string.syllable_synced_lyrics
+                                                else Res.string.line_synced_lyrics
                                         }
                                     ),
                                 style = MaterialTheme.typography.labelSmall,
@@ -204,7 +209,7 @@ fun LrcCorrectDialog(
                                                             is PlainLyricsSearchResult ->
                                                                 result.plainLyrics
                                                             is SyllableSyncedLyricsSearchResult ->
-                                                                result.syllableSyncedLyrics
+                                                                result.plainLyrics
                                                         },
                                                     maxLines = 20,
                                                     overflow = TextOverflow.Ellipsis,

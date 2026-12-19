@@ -64,6 +64,7 @@ import com.shub39.rush.shared.core.dataclasses.LyricsPrefs
 import com.shub39.rush.shared.core.dataclasses.ParsedLine
 import com.shub39.rush.shared.core.dataclasses.ParsedWord
 import com.shub39.rush.shared.core.dataclasses.SongUi
+import com.shub39.rush.shared.core.dataclasses.effectiveEndTime
 import com.shub39.rush.shared.ui.RushPreviewWrapper
 import com.shub39.rush.shared.ui.lyrics.LyricsPageAction
 import com.shub39.rush.shared.ui.lyrics.LyricsPageState
@@ -116,7 +117,7 @@ fun SyllableSyncedLyrics(
                         }
                     val previousEndMs =
                         previous?.let {
-                            (ttmlLyrics[it].words.maxOfOrNull { w -> w.endTime } ?: 0.0) * 1000
+                            ttmlLyrics[it].effectiveEndTime * 1000
                         } ?: 0.0
                     val nextStartMs =
                         ttmlLyrics.getOrNull(started + 1)?.let { it.startTime * 1000 }

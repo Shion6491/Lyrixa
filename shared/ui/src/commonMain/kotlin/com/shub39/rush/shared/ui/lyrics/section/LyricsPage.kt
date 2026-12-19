@@ -105,12 +105,6 @@ import com.shub39.rush.shared.ui.conditional
 import com.shub39.rush.shared.ui.fadeTopToBottom
 import com.shub39.rush.shared.ui.glowBackground
 import com.shub39.rush.shared.ui.lyrics.ApplyLyricsBackground
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
 import com.shub39.rush.shared.ui.lyrics.LyricsPageAction
 import com.shub39.rush.shared.ui.lyrics.LyricsPageState
 import com.shub39.rush.shared.ui.lyrics.LyricsState
@@ -300,13 +294,8 @@ fun LyricsPageContent(
                                 }
                             }
 
-                            val backdrop = rememberLayerBackdrop()
-
                             PageFill {
-                                Box(
-                                    modifier =
-                                        Modifier.fillMaxSize().layerBackdrop(backdrop)
-                                ) {
+                                Box(modifier = Modifier.fillMaxSize()) {
                                     ApplyLyricsBackground(
                                     background = state.lyricsBackground,
                                     artUrl = lyricsState.song.artUrl,
@@ -403,29 +392,6 @@ fun LyricsPageContent(
                                                     Row(
                                                         modifier =
                                                             Modifier.padding(vertical = 8.dp)
-                                                                .conditional(state.liquidGlass) {
-                                                                    drawBackdrop(
-                                                                    backdrop = backdrop,
-                                                                    shape = {
-                                                                        RoundedCornerShape(50)
-                                                                    },
-                                                                    effects = {
-                                                                        vibrancy()
-                                                                        blur(2.dp.toPx())
-                                                                        lens(
-                                                                            16.dp.toPx(),
-                                                                            32.dp.toPx(),
-                                                                        )
-                                                                    },
-                                                                    onDrawSurface = {
-                                                                        drawRect(
-                                                                            Color.White.copy(
-                                                                                alpha = 0.15f
-                                                                            )
-                                                                        )
-                                                                    },
-                                                                    )
-                                                                }
                                                                 .animateContentSize()
                                                                 .horizontalScroll(
                                                                     rememberScrollState()

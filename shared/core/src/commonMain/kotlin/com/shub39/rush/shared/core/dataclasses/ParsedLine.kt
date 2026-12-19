@@ -21,6 +21,12 @@ data class ParsedLine(
     val startTime: Double,
     val words: List<ParsedWord>,
     val agent: String? = null,
+    /** Line end from the TTML `end` attribute; 0 when unknown. */
+    val endTime: Double = 0.0,
     val isBackground: Boolean = false,
     val backgroundLines: List<ParsedLine> = emptyList(),
 )
+
+/** Effective end: explicit line end, else last word end, else start. */
+val ParsedLine.effectiveEndTime: Double
+    get() = maxOf(endTime, words.lastOrNull()?.endTime ?: 0.0, startTime)

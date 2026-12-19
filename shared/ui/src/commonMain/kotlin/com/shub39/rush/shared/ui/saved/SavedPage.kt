@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
@@ -54,6 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -66,7 +68,14 @@ import com.shub39.rush.shared.ui.LocalWindowSizeClass
 import com.shub39.rush.shared.ui.RushPreviewWrapper
 import com.shub39.rush.shared.ui.WindowSize.Companion.getSidebarWidth
 import com.shub39.rush.shared.ui.WindowSize.Companion.isWidthCompact
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
 import com.shub39.rush.shared.ui.component.Empty
+import com.shub39.rush.shared.ui.conditional
 import com.shub39.rush.shared.ui.component.ExpressiveTopBar
 import com.shub39.rush.shared.ui.component.ExpressiveTopBarStyle
 import com.shub39.rush.shared.ui.component.LazierBlur
@@ -206,8 +215,9 @@ private fun WideSavedPage(
     onOpenSearchSheet: () -> Unit,
 ) {
     val sidebarWidth = LocalWindowSizeClass.current.getSidebarWidth()
+    val backdrop = rememberLayerBackdrop()
 
-    Scaffold { paddingValues ->
+    Scaffold(modifier = Modifier.layerBackdrop(backdrop)) { paddingValues ->
         Row(modifier = Modifier.fillMaxSize()) {
             SavedPageSidebar(
                 state = state,
@@ -232,7 +242,24 @@ private fun WideSavedPage(
 
                 Row(
                     modifier =
-                        Modifier.align(Alignment.BottomEnd).padding(paddingValues).padding(16.dp),
+                        Modifier.align(Alignment.BottomEnd)
+                            .padding(paddingValues)
+                            .padding(16.dp)
+                            .conditional(state.liquidGlass) {
+                                                        drawBackdrop(
+                                                            backdrop = backdrop,
+                                                            shape = { RoundedCornerShape(50) },
+                                                            effects = {
+                                                                vibrancy()
+                                                                blur(2.dp.toPx())
+                                                                lens(16.dp.toPx(), 32.dp.toPx())
+                                                            },
+                                                            onDrawSurface = {
+                                                                drawRect(Color.White.copy(alpha = 0.15f))
+                                                            },
+                                                        )
+                                                    }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -263,10 +290,13 @@ private fun CompactSavedPage(
 ) {
     var showBottomBar by remember { mutableStateOf(true) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val backdrop = rememberLayerBackdrop()
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier =
+                Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .layerBackdrop(backdrop),
             containerColor = MaterialTheme.colorScheme.surface,
             topBar = {
                 ExpressiveTopBar(
@@ -350,14 +380,34 @@ private fun CompactSavedPage(
                     targetOffsetY = { it },
                 ),
         ) {
-            SavedPageToolbar(
-                onOpenSearchSheet = onOpenSearchSheet,
-                notificationAccess = notificationAccess,
-                onAction = onAction,
-                state = state,
-                onNavigateToLyrics = onNavigateToLyrics,
-                modifier = Modifier.platformNavigationBarsPadding().padding(horizontal = 16.dp),
-            )
+            Box(
+                modifier =
+                    Modifier.platformNavigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .conditional(state.liquidGlass) {
+                                                    drawBackdrop(
+                                                        backdrop = backdrop,
+                                                        shape = { RoundedCornerShape(50) },
+                                                        effects = {
+                                                            vibrancy()
+                                                            blur(2.dp.toPx())
+                                                            lens(16.dp.toPx(), 32.dp.toPx())
+                                                        },
+                                                        onDrawSurface = {
+                                                            drawRect(Color.White.copy(alpha = 0.15f))
+                                                        },
+                                                    )
+                                                }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                SavedPageToolbar(
+                    onOpenSearchSheet = onOpenSearchSheet,
+                    notificationAccess = notificationAccess,
+                    onAction = onAction,
+                    state = state,
+                    onNavigateToLyrics = onNavigateToLyrics,
+                )
+            }
         }
     }
 }

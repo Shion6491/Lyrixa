@@ -854,7 +854,13 @@ class LyricsProviders(
                 only = TTML_SOURCES,
                 exclude = setOfNotNull(exclude),
             )
-            .firstOrNull { it.ttmlLyrics != null }
+            .let { results ->
+                results.firstOrNull {
+                    it.ttmlLyrics?.let { ttml ->
+                        com.shub39.rush.shared.core.util.TTMLParser.hasWordTiming(ttml)
+                    } == true
+                } ?: results.firstOrNull { it.ttmlLyrics != null }
+            }
 
     /** Song candidates from providers that have their own search (lrc.red, NetEase). */
     suspend fun searchCandidates(query: String): List<ProviderSearchCandidate> =
