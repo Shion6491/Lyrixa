@@ -25,6 +25,11 @@ view with blurred cover art or Spotify Canvas behind the words.
   from any provider and apply it immediately.
 - **Now-playing sync** — detects the song playing on your device and switches
   lyrics automatically.
+- **Android Auto lyrics** — Lyrixa mirrors the playing session as a media app
+  and puts the current synced lyric line on the car's Now Playing screen,
+  with transport controls forwarded to the source player. Line-level only
+  (the car UI is host-rendered), and sideloaded builds need Android Auto's
+  developer setting for unknown sources enabled.
 - **Library and share cards** — save lyrics offline, back up your library, and
   share lyric cards in several styles.
 - **Romanization** for Japanese, Korean, Chinese, Hindi, Punjabi, and other
