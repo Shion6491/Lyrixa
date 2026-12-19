@@ -29,7 +29,7 @@ fun ColorScheme.lyrixa(isDark: Boolean, seedColor: Int = 0xFFFFFF): ColorScheme 
     // A chosen seed color drives the accents through the generated scheme;
     // the default white seed keeps Lyrixa's cyan/violet identity. Surfaces
     // always stay deep navy / silver.
-    val useSeed = seedColor != 0xFFFFFF && seedColor != 0xFF000000
+    val useSeed = seedColor != 0xFFFFFF && seedColor != 0xFF000000.toInt()
     return if (isDark) {
         copy(
             primary = if (useSeed) primary else Color(0xFF67E8F9),
