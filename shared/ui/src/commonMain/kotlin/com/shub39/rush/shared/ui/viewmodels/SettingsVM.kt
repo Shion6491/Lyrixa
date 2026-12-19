@@ -238,6 +238,13 @@ class SettingsVM(
                     .launchIn(this)
 
                 datastore
+                    .getUiStyleFlow()
+                    .onEach { pref ->
+                        _state.update { it.copy(theme = it.theme.copy(uiStyle = pref)) }
+                    }
+                    .launchIn(this)
+
+                datastore
                     .getMaterialYouFlow()
                     .onEach { pref ->
                         _state.update { it.copy(theme = it.theme.copy(materialTheme = pref)) }
