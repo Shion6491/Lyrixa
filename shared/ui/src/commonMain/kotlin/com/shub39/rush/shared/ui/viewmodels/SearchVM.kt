@@ -19,6 +19,7 @@ package com.shub39.rush.shared.ui.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shub39.rush.shared.core.Result
+import com.shub39.rush.shared.core.SourceError
 import com.shub39.rush.shared.core.interfaces.SongRepository
 import com.shub39.rush.shared.ui.errorStringRes
 import com.shub39.rush.shared.ui.searchsheet.SearchSheetAction
@@ -26,10 +27,10 @@ import com.shub39.rush.shared.ui.searchsheet.SearchSheetState
 import com.shub39.rush.shared.ui.searchsheet.toSearchResult
 import com.shub39.rush.shared.ui.session.SessionController
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
@@ -47,18 +48,29 @@ class SearchVM(
     private val _state = MutableStateFlow(SearchSheetState())
     val state = _state
 
-    /** The source of truth for what to search for; never read back from the UI state. */
-    private val query = MutableStateFlow("")
-
-    init {
-        observeQuery()
-    }
+    /**
+     * The one in-flight (or debouncing) search. Managed manually instead of a query StateFlow:
+     * a StateFlow swallows re-submitting the same query, and one thrown exception used to kill
+     * the collector so every later keystroke searched nothing.
+     */
+    private var searchJob: Job? = null
 
     fun onAction(action: SearchSheetAction) {
         when (action) {
             is SearchSheetAction.OnQueryChange -> {
                 _state.update { it.copy(searchQuery = action.query) }
-                query.value = action.query
+                searchJob?.cancel()
+                searchJob =
+                    viewModelScope.launch {
+                        delay(SEARCH_DEBOUNCE)
+                        search(action.query.trim(), force = false)
+                    }
+            }
+
+            SearchSheetAction.OnSearchSubmit -> {
+                searchJob?.cancel()
+                searchJob =
+                    viewModelScope.launch { search(_state.value.searchQuery.trim(), force = true) }
             }
 
             is SearchSheetAction.OnSavedCardClicked ->
@@ -69,16 +81,10 @@ class SearchVM(
         }
     }
 
-    @OptIn(FlowPreview::class)
-    private fun observeQuery() {
-        viewModelScope.launch {
-            query.debounce(SEARCH_DEBOUNCE).collectLatest { searchQuery -> search(searchQuery) }
-        }
-    }
-
-    private suspend fun search(searchQuery: String) {
-        // Blank and too-short queries look the same to the user: nothing to show, nothing pending
-        if (searchQuery.isBlank() || searchQuery.length < MIN_QUERY_LENGTH) {
+    private suspend fun search(searchQuery: String, force: Boolean) {
+        // Blank queries show nothing; automatic search also waits for 2+ chars so a single
+        // keystroke does not fire the full provider fan-out. Explicit submit always runs.
+        if (searchQuery.isBlank() || (!force && searchQuery.length < MIN_QUERY_LENGTH)) {
             _state.update {
                 it.copy(
                     savedResults = emptyList(),
@@ -93,16 +99,29 @@ class SearchVM(
 
         _state.update { it.copy(isSearching = true, error = null) }
 
-        _state.update { it.copy(savedResults = localResults(searchQuery)) }
+        try {
+            _state.update { it.copy(savedResults = localResults(searchQuery)) }
 
-        when (val result = repo.searchGenius(searchQuery)) {
-            is Result.Error ->
-                _state.update { it.copy(isSearching = false, error = errorStringRes(result.error)) }
+            when (val result = repo.searchGenius(searchQuery)) {
+                is Result.Error ->
+                    _state.update {
+                        it.copy(isSearching = false, error = errorStringRes(result.error))
+                    }
 
-            is Result.Success ->
-                _state.update {
-                    it.copy(isSearching = false, remoteResults = result.data, error = null)
-                }
+                is Result.Success ->
+                    _state.update {
+                        it.copy(isSearching = false, remoteResults = result.data, error = null)
+                    }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.update {
+                it.copy(
+                    isSearching = false,
+                    error = errorStringRes(SourceError.Data.UNKNOWN),
+                )
+            }
         }
     }
 
@@ -111,6 +130,6 @@ class SearchVM(
 
     private companion object {
         val SEARCH_DEBOUNCE = 500.milliseconds
-        const val MIN_QUERY_LENGTH = 3
+        const val MIN_QUERY_LENGTH = 2
     }
 }

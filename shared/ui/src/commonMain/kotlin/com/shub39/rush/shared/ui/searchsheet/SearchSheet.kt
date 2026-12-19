@@ -243,7 +243,13 @@ fun SearchSheet(
                     .heightIn(min = TextFieldDefaults.MinHeight)
                     .focusRequester(focusRequester),
             keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
+            keyboardActions =
+                KeyboardActions(
+                    onSearch = {
+                        onAction(SearchSheetAction.OnSearchSubmit)
+                        keyboardController?.hide()
+                    }
+                ),
         )
     }
 }

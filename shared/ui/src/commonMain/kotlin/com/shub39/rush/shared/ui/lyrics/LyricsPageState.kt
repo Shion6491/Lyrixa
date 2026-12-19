@@ -58,6 +58,7 @@ data class LyricsPageState(
         get() =
             when (val phase = rush.phase) {
                 is RushPhase.Searching -> SearchState.Searching(phase.query)
+                is RushPhase.Fetching -> SearchState.Searching(phase.label)
                 RushPhase.NotFound -> SearchState.UserPrompt
                 else -> SearchState.Idle
             }

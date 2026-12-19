@@ -62,9 +62,9 @@ class SessionController(
      *
      * @return `true` when the song was loaded and is now in [state].
      */
-    suspend fun loadSaved(id: Long, autoSync: Boolean = false): Boolean =
+    suspend fun loadSaved(id: Long, autoSync: Boolean = false, silent: Boolean = false): Boolean =
         loadMutex.withLock {
-            val request = beginLoad(loadingLabel = "", autoSync = autoSync)
+            val request = beginLoad(loadingLabel = "", silent = silent)
 
             val song =
                 try {
@@ -83,9 +83,13 @@ class SessionController(
      *
      * @return `true` when the song was loaded and is now in [state].
      */
-    suspend fun loadRemote(result: SearchResult, autoSync: Boolean = false): Boolean =
+    suspend fun loadRemote(
+        result: SearchResult,
+        autoSync: Boolean = false,
+        silent: Boolean = false,
+    ): Boolean =
         loadMutex.withLock {
-            val request = beginLoad("${result.title} - ${result.artist}", autoSync)
+            val request = beginLoad("${result.title} - ${result.artist}", silent = silent)
 
             when (val fetched = repo.fetchSong(result)) {
                 is Result.Error -> {
@@ -205,12 +209,15 @@ class SessionController(
         }
     }
 
-    private fun beginLoad(loadingLabel: String, autoSync: Boolean): Long {
+    private fun beginLoad(loadingLabel: String, silent: Boolean): Long {
         this.requestId += 1
 
         _state.update {
             it.copy(
-                isLoading = true,
+                // Auto mode already shows its own searching chip; a second
+                // full-screen loading state right after it reads as the
+                // search running twice.
+                isLoading = !silent,
                 loadingLabel = loadingLabel,
                 error = null,
                 selectedLines = emptyMap(),

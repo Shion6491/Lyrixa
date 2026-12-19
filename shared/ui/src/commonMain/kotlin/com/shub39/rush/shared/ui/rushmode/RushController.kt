@@ -28,6 +28,7 @@ import com.shub39.rush.shared.ui.errorStringRes
 import com.shub39.rush.shared.ui.searchsheet.toSearchResult
 import com.shub39.rush.shared.ui.session.SessionController
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -79,6 +80,7 @@ class RushController(
 
     private var started = false
     private var resolvedKey: String? = null
+    private var resolvingKey: String? = null
     private var accessPollJob: Job? = null
 
     /** Idempotent. Must be called from the app entry point, not from a screen. */
@@ -174,8 +176,33 @@ class RushController(
     private suspend fun resolve(meta: SongMeta) {
         if (meta.title.isBlank()) return
 
-        val key = "${meta.title}|${meta.artist.orEmpty()}|${meta.album.orEmpty()}"
-        if (key == resolvedKey) return
+        // Title+artist only: players emit metadata in stages (album/artwork
+        // filled in a moment later), and keying on album made the same song
+        // resolve — and search — a second time.
+        val key = "${meta.title.trim().lowercase()}|${meta.artist.orEmpty().trim().lowercase()}"
+        if (key == resolvedKey || key == resolvingKey) return
+        resolvingKey = key
+        try {
+            resolveSong(meta, key)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Never let one failed resolve kill the now-playing collector.
+            _state.update {
+                it.copy(
+                    phase =
+                        RushPhase.Error(
+                            errorStringRes(com.shub39.rush.shared.core.SourceError.Data.UNKNOWN),
+                            e.message,
+                        )
+                )
+            }
+        } finally {
+            if (resolvingKey == key) resolvingKey = null
+        }
+    }
+
+    private suspend fun resolveSong(meta: SongMeta, key: String) {
         resolvedKey = key
 
         val query = listOfNotNull(meta.title, meta.artist).joinToString(" ").trim()
@@ -211,9 +238,9 @@ class RushController(
 
         val loaded =
             if (fromLocal) {
-                session.loadSaved(match.id, autoSync = true)
+                session.loadSaved(match.id, autoSync = true, silent = true)
             } else {
-                session.loadRemote(match, autoSync = true)
+                session.loadRemote(match, autoSync = true, silent = true)
             }
 
         if (loaded) {
