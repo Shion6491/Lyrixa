@@ -42,7 +42,7 @@ import com.shub39.rush.shared.ui.saved.SavedPageAction
 import com.shub39.rush.shared.ui.saved.SavedPageState
 import org.jetbrains.compose.resources.painterResource
 import rush.shared.ui.generated.resources.Res
-import rush.shared.ui.generated.resources.meteor
+import rush.shared.ui.generated.resources.music
 import rush.shared.ui.generated.resources.search
 
 /** Floating bottom bar of the saved page, used on compact (portrait) windows. */
