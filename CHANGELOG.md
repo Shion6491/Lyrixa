@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.6.0
+- Lyrixa: first release of the Rush fork
+- Lyrics from many providers with automatic fallback and preferred-provider setting
+- Syllable-synced lyrics preferred automatically
+- Spotify Canvas blurred background, with cover art on mobile data (toggleable)
+- Lyrics timing offset and correction search across providers
+- New Lyrixa interface: deep navy, silver, cyan and violet
+
 ## 7.5.5
 - Added toggle for Progressive blur on Look And Feel. Disabled by default on A16 and below
 
