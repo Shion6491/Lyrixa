@@ -37,6 +37,15 @@ actual fun RushTheme(theme: Theme, content: @Composable (() -> Unit)) {
             AppTheme.LIGHT -> false
         }
 
+    val styleTypography =
+        when (theme.uiStyle) {
+            com.shub39.rush.shared.core.enums.UiStyle.MONOLITH ->
+                provideTypography(androidx.compose.ui.text.font.FontFamily.Monospace)
+            com.shub39.rush.shared.core.enums.UiStyle.ACOUSTIC ->
+                provideTypography(androidx.compose.ui.text.font.FontFamily.Serif)
+            else -> null
+        }
+
     CompositionLocalProvider(
         LocalProgressiveBlurEnabled provides theme.isProgressiveBlurEnabled,
         com.shub39.rush.shared.ui.LocalUiStyle provides theme.uiStyle,
@@ -47,7 +56,8 @@ actual fun RushTheme(theme: Theme, content: @Composable (() -> Unit)) {
             isAmoled = theme.withAmoled,
             style = theme.style.toMPaletteStyle(),
             typography =
-                if (theme.font == com.shub39.rush.shared.core.enums.Fonts.CUSTOM) {
+                styleTypography
+                    ?: if (theme.font == com.shub39.rush.shared.core.enums.Fonts.CUSTOM) {
                     theme.customFontPath?.let { loadCustomFontFamily(it) }
                         ?.let { provideTypography(it) }
                         ?: provideTypography(theme.font.toFontRes())

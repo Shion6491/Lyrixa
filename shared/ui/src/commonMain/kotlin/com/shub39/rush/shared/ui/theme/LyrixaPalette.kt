@@ -37,38 +37,6 @@ fun ColorScheme.lyrixa(
     val useSeed = seedColor != 0xFFFFFF && seedColor != 0xFF000000.toInt()
 
     when (uiStyle) {
-        com.shub39.rush.shared.core.enums.UiStyle.HYPEROS ->
-            return if (isDark) {
-                copy(
-                    primary = Color(0xFF0B84FF), onPrimary = Color.White,
-                    primaryContainer = Color(0xFF123A5E), onPrimaryContainer = Color(0xFFD6EBFF),
-                    secondary = Color(0xFF5AC8FA), tertiary = Color(0xFFBF5AF2),
-                    background = Color.Black, onBackground = Color.White,
-                    surface = Color.Black, onSurface = Color.White,
-                    surfaceVariant = Color(0xFF1C1C1E), onSurfaceVariant = Color(0xFF98989F),
-                    outline = Color(0xFF38383A), outlineVariant = Color(0xFF2C2C2E),
-                    surfaceContainerLowest = Color.Black,
-                    surfaceContainerLow = Color(0xFF141416),
-                    surfaceContainer = Color(0xFF1C1C1E),
-                    surfaceContainerHigh = Color(0xFF242426),
-                    surfaceContainerHighest = Color(0xFF2C2C2E),
-                )
-            } else {
-                copy(
-                    primary = Color(0xFF0B84FF), onPrimary = Color.White,
-                    primaryContainer = Color(0xFFD6EBFF), onPrimaryContainer = Color(0xFF003A6E),
-                    secondary = Color(0xFF5AC8FA), tertiary = Color(0xFFAF52DE),
-                    background = Color(0xFFF7F7F7), onBackground = Color.Black,
-                    surface = Color(0xFFF7F7F7), onSurface = Color.Black,
-                    surfaceVariant = Color(0xFFEEEEEE), onSurfaceVariant = Color(0xFF8A8A8E),
-                    outline = Color(0xFFD8D8D8), outlineVariant = Color(0xFFE6E6E6),
-                    surfaceContainerLowest = Color.White,
-                    surfaceContainerLow = Color.White,
-                    surfaceContainer = Color.White,
-                    surfaceContainerHigh = Color.White,
-                    surfaceContainerHighest = Color(0xFFEEEEEE),
-                )
-            }
         com.shub39.rush.shared.core.enums.UiStyle.ACOUSTIC ->
             return if (isDark) {
                 copy(

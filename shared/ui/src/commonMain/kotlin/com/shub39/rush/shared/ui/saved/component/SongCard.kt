@@ -63,7 +63,15 @@ fun SongCard(
                     getTextBoundsTransform(),
                 )
                 .clickable { onClick() },
-        shape = RoundedCornerShape(24.dp),
+        shape =
+            RoundedCornerShape(
+                when (com.shub39.rush.shared.ui.LocalUiStyle.current) {
+                    com.shub39.rush.shared.core.enums.UiStyle.MONOLITH -> 8.dp
+                    com.shub39.rush.shared.core.enums.UiStyle.ACOUSTIC -> 32.dp
+                    com.shub39.rush.shared.core.enums.UiStyle.IOS -> 20.dp
+                    else -> 24.dp
+                }
+            ),
         colors =
             CardDefaults.cardColors(
                 containerColor =

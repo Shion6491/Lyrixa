@@ -110,8 +110,10 @@ class OtherPreferencesImpl(private val datastore: DataStore<Preferences>) : Othe
 
     override fun getUiStyleFlow(): Flow<UiStyle> =
         datastore.data.map { preferences ->
-            valueOfOrNull<UiStyle>(preferences[uiStyle] ?: UiStyle.MATERIAL.name)
-                ?: UiStyle.MATERIAL
+            if (preferences[uiStyle] == "HYPEROS") UiStyle.IOS
+            else
+                valueOfOrNull<UiStyle>(preferences[uiStyle] ?: UiStyle.MATERIAL.name)
+                    ?: UiStyle.MATERIAL
         }
 
     override suspend fun updateUiStyle(style: UiStyle) {

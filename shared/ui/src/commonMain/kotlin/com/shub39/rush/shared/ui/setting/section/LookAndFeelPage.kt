@@ -100,7 +100,6 @@ fun LookAndFeelPage(
     onNavigateBack: () -> Unit,
 ) =
     PageFill(modifier = modifier) {
-        var colorPickerDialog by remember { mutableStateOf(false) }
 
         Scaffold(
             topBar = {
@@ -330,11 +329,6 @@ fun LookAndFeelPage(
                                     androidx.compose.ui.graphics.Color(0xFFB8A6B8),
                                 ),
                                 Triple(
-                                    com.shub39.rush.shared.core.enums.UiStyle.HYPEROS,
-                                    androidx.compose.ui.graphics.Color(0xFF0B84FF),
-                                    androidx.compose.ui.graphics.Color(0xFFBFDCFF),
-                                ),
-                                Triple(
                                     com.shub39.rush.shared.core.enums.UiStyle.ACOUSTIC,
                                     androidx.compose.ui.graphics.Color(0xFFB07D2B),
                                     androidx.compose.ui.graphics.Color(0xFFF3E2C2),
@@ -539,50 +533,11 @@ fun LookAndFeelPage(
                                 modifier = Modifier.clip(middleItemShape()),
                             )
 
-                            // seed color picker
-                            ListItem(
-                                content = { Text(text = stringResource(Res.string.seed_color)) },
-                                supportingContent = {
-                                    Text(text = stringResource(Res.string.seed_color_desc))
-                                },
-                                trailingContent = {
-                                    IconButton(
-                                        onClick = { colorPickerDialog = true },
-                                        enabled = isProUser,
-                                        colors =
-                                            IconButtonDefaults.iconButtonColors(
-                                                containerColor = Color(state.theme.seedColor),
-                                                contentColor =
-                                                    contentColorFor(Color(state.theme.seedColor)),
-                                            ),
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(Res.drawable.edit),
-                                            contentDescription = "Select Color",
-                                        )
-                                    }
-                                },
-                                colors = listItemColors(),
-                                modifier = Modifier.clip(middleItemShape()),
-                            )
-
-                            // palette style picker
-                            PaletteStylePicker(
-                                theme = state.theme,
-                                onChange = { onAction(SettingsPageAction.OnPaletteChange(it)) },
-                                enabled = isProUser,
-                            )
                         }
                     }
                 }
             }
         }
 
-        if (colorPickerDialog) {
-            ColorPickerDialog(
-                initialColor = Color(state.theme.seedColor),
-                onSelect = { onAction(SettingsPageAction.OnSeedColorChange(it.toArgb())) },
-                onDismiss = { colorPickerDialog = false },
-            )
-        }
     }
+}

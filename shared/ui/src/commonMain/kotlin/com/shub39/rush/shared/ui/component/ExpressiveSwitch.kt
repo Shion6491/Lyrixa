@@ -40,7 +40,6 @@ fun ExpressiveSwitch(
     val accent =
         when (uiStyle) {
             UiStyle.IOS -> Color(0xFF34C759)
-            UiStyle.HYPEROS -> Color(0xFF0B84FF)
             UiStyle.ACOUSTIC -> Color(0xFFB07D2B)
             UiStyle.MONOLITH -> Color(0xFFE60012)
             UiStyle.MATERIAL -> null
