@@ -131,7 +131,7 @@ fun Actions(
             }
         ) {
             Icon(
-                painter = painterResource(Res.drawable.edit),
+                painter = painterResource(Res.drawable.search),
                 contentDescription = "Correct Lyrics",
             )
         }
@@ -196,8 +196,8 @@ fun Actions(
                 },
         ) {
             Icon(
-                painter = painterResource(Res.drawable.meteor),
-                contentDescription = "Rush Mode",
+                painter = painterResource(Res.drawable.music),
+                contentDescription = "Now Playing",
                 modifier = Modifier.size(20.dp),
             )
         }

@@ -104,7 +104,7 @@ fun RushModeToggle(
         modifier = modifier.size(IconButtonDefaults.mediumContainerSize()),
     ) {
         Icon(
-            painter = painterResource(Res.drawable.meteor),
+            painter = painterResource(Res.drawable.music),
             contentDescription = "Lyrixa Mode",
             modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
         )
