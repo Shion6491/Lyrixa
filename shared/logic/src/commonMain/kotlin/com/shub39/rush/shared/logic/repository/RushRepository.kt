@@ -64,34 +64,29 @@ class RushRepository(
     override suspend fun fetchSong(result: SearchResult): Result<Song, SourceError> {
         try {
             val preferred = lyricsPrefs.getPreferredProviderFlow().first()
-            // Everything runs in parallel: preferred provider, LRCLIB, the
-            // syllable (TTML) search and Genius. Sequentially this could take
-            // tens of seconds, which looked like lyrics never loading.
-            val (preferredLyrics, lrcLibLyrics, syllableLyrics, geniusLyrics) =
+            // One parallel round: the TTML providers plus the preferred one,
+            // alongside LRCLIB and Genius. The fallback below then only asks
+            // the providers this round did not already try, instead of
+            // re-querying everyone a second time.
+            val firstRoundSources =
+                LyricsProviders.TTML_SOURCES +
+                    setOfNotNull(preferred?.takeIf { it != Sources.LRCLIB })
+            val (firstRound, lrcLibLyrics, geniusLyrics) =
                 withContext(Dispatchers.IO) {
                     coroutineScope {
-                        val preferredAsync = async {
-                            if (preferred != null && preferred != Sources.LRCLIB)
-                                lyricsProviders.fetchPreferred(
-                                    title = result.title,
-                                    artist = result.artist,
-                                    album = result.album,
-                                    preferred = preferred,
-                                )
-                            else null
+                        val providersAsync = async {
+                            lyricsProviders.fetchChain(
+                                title = result.title,
+                                artist = result.artist,
+                                album = result.album,
+                                preferred = preferred,
+                                only = firstRoundSources,
+                            )
                         }
                         val lrcLibAsync = async {
                             lrcLibApi.getLrcLyrics(
                                 trackName = result.title,
                                 artistName = result.artist,
-                            )
-                        }
-                        val syllableAsync = async {
-                            lyricsProviders.fetchSyllable(
-                                title = result.title,
-                                artist = result.artist,
-                                album = result.album,
-                                preferred = preferred,
                             )
                         }
                         val geniusAsync = async {
@@ -102,29 +97,33 @@ class RushRepository(
                                 }
                             } else null
                         }
-                        Quad(
-                            preferredAsync.await(),
-                            lrcLibAsync.await(),
-                            syllableAsync.await(),
-                            geniusAsync.await(),
-                        )
+                        Triple(providersAsync.await(), lrcLibAsync.await(), geniusAsync.await())
                     }
                 }
+            val preferredLyrics = firstRound.firstOrNull { it.source == preferred }
+            val syllableLyrics = firstRound.firstOrNull { it.ttmlLyrics != null }
             val preferredHasSynced =
                 preferredLyrics?.ttmlLyrics != null || preferredLyrics?.syncedLyrics != null
             val providerLyrics =
                 when {
                     preferredHasSynced -> preferredLyrics
-                    syllableLyrics?.ttmlLyrics != null -> syllableLyrics
-                    lrcLibLyrics?.syncedLyrics == null ->
-                        withContext(Dispatchers.IO) {
-                            lyricsProviders.fetchFirst(
-                                title = result.title,
-                                artist = result.artist,
-                                album = result.album,
-                                preferred = preferred,
-                            )
-                        } ?: preferredLyrics
+                    syllableLyrics != null -> syllableLyrics
+                    lrcLibLyrics?.syncedLyrics == null -> {
+                        val rest =
+                            withContext(Dispatchers.IO) {
+                                lyricsProviders.fetchChain(
+                                    title = result.title,
+                                    artist = result.artist,
+                                    album = result.album,
+                                    preferred = preferred,
+                                    exclude = firstRoundSources,
+                                )
+                            }
+                        val all = firstRound + rest
+                        all.firstOrNull { it.ttmlLyrics != null || it.syncedLyrics != null }
+                            ?: all.firstOrNull { it.plainLyrics.isNotBlank() }
+                            ?: preferredLyrics
+                    }
                     else -> preferredLyrics
                 }
             syllableCheckedIds += result.id
@@ -280,16 +279,25 @@ class RushRepository(
         track: String,
         artist: String,
     ): Result<List<CorrectionSearchResult>, SourceError> {
-        val lrcResults = withContext(Dispatchers.IO) { lrcLibApi.searchLrcLyrics(track, artist) }
-
         var searchResults = listOf<CorrectionSearchResult>()
 
-        // Provider chain results are appended after LRCLIB so the corrections
-        // dialog can offer TTML/LRC alternatives from every source.
+        // LRCLIB and the provider chain in parallel; provider results are
+        // appended after LRCLIB so the corrections dialog can offer TTML/LRC
+        // alternatives from every source.
         val preferred = lyricsPrefs.getPreferredProviderFlow().first()
-        val providerResults = withContext(Dispatchers.IO) {
-            lyricsProviders.fetchAll(track, artist, null, preferred)
-        }.map { provider -> provider.toCorrectionSearchResult(track, artist) }
+        val (lrcResults, providerResults) =
+            withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val lrcAsync = async { lrcLibApi.searchLrcLyrics(track, artist) }
+                    val providersAsync = async {
+                        lyricsProviders.fetchAll(track, artist, null, preferred)
+                    }
+                    lrcAsync.await() to
+                        providersAsync.await().map { provider ->
+                            provider.toCorrectionSearchResult(track, artist)
+                        }
+                }
+            }
 
         when (lrcResults) {
             is Result.Success -> {
@@ -416,8 +424,6 @@ class RushRepository(
     }
 }
 
-
-private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
 /** Negative id for non-Genius search results, stable per source/title/artist. */
 internal fun syntheticId(source: Sources, title: String, artist: String): Long {

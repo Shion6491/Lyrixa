@@ -34,6 +34,7 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -436,12 +437,13 @@ class LyricsPlusApi : LyricsProviderClient {
     private val client by lazy { providerHttpClient() }
 
     override suspend fun fetch(title: String, artist: String, album: String?): ProviderLyrics? =
-        providerCall {
-            for (mirror in MIRRORS) {
-                val result = fetchFromMirror(mirror, title, artist, album)
-                if (result != null) return@providerCall result
-            }
-            null
+        coroutineScope {
+            // Mirrors in parallel, picked in mirror order. Sequentially, five
+            // dead mirrors meant five stacked request timeouts.
+            MIRRORS
+                .map { mirror -> async { fetchFromMirror(mirror, title, artist, album) } }
+                .map { it.await() }
+                .firstOrNull { it != null }
         }
 
     private suspend fun fetchFromMirror(
@@ -766,6 +768,51 @@ class LyricsProviders(
         if (preferred == null) chain
         else chain.sortedByDescending { it.source == preferred }
 
+    companion object {
+        /** Providers that can return syllable-synced (TTML) lyrics. */
+        val TTML_SOURCES =
+            setOf(
+                Sources.LRC_RED,
+                Sources.BINI_LYRICS,
+                Sources.BETTER_LYRICS,
+                Sources.LYRICS_PLUS,
+                Sources.UNISON,
+            )
+
+        /**
+         * Hard cap per provider. Several providers make two or three sequential
+         * requests, so the 5s HTTP timeout alone allowed 10-15s per provider,
+         * and every caller awaits the slowest one.
+         */
+        const val PROVIDER_TIMEOUT_MS = 6_000L
+    }
+
+    /**
+     * Queries the selected providers in parallel (preferred first) and returns
+     * every match in chain order. [only] restricts to those sources, [exclude]
+     * skips sources a previous round already tried, so callers never pay for
+     * the same provider twice for one song.
+     */
+    suspend fun fetchChain(
+        title: String,
+        artist: String,
+        album: String?,
+        preferred: Sources? = null,
+        only: Set<Sources>? = null,
+        exclude: Set<Sources> = emptySet(),
+    ): List<ProviderLyrics> = coroutineScope {
+        orderedChain(preferred)
+            .filter { (only == null || it.source in only) && it.source !in exclude }
+            .map { provider ->
+                async {
+                    withTimeoutOrNull(PROVIDER_TIMEOUT_MS) {
+                        provider.fetch(title, artist, album)
+                    }
+                }
+            }
+            .mapNotNull { it.await() }
+    }
+
     /** Fetches only the preferred provider, when it is one of the chain providers. */
     suspend fun fetchPreferred(
         title: String,
@@ -773,7 +820,8 @@ class LyricsProviders(
         album: String?,
         preferred: Sources?,
     ): ProviderLyrics? =
-        chain.firstOrNull { it.source == preferred }?.fetch(title, artist, album)
+        if (preferred == null) null
+        else fetchChain(title, artist, album, preferred, only = setOf(preferred)).firstOrNull()
 
     /** First provider result that carries synced (TTML or LRC) lyrics, else first plain. */
     suspend fun fetchFirst(
@@ -781,15 +829,10 @@ class LyricsProviders(
         artist: String,
         album: String?,
         preferred: Sources? = null,
-    ): ProviderLyrics? = coroutineScope {
-        // Parallel: sequentially walking up to ten providers could take
-        // tens of seconds when several of them time out.
-        val results =
-            orderedChain(preferred)
-                .map { provider -> async { provider.fetch(title, artist, album) } }
-                .map { it.await() }
-        results.firstOrNull { it?.ttmlLyrics != null || it?.syncedLyrics != null }
-            ?: results.firstOrNull { it != null && it.plainLyrics.isNotBlank() }
+    ): ProviderLyrics? {
+        val results = fetchChain(title, artist, album, preferred)
+        return results.firstOrNull { it.ttmlLyrics != null || it.syncedLyrics != null }
+            ?: results.firstOrNull { it.plainLyrics.isNotBlank() }
     }
 
     /**
@@ -802,26 +845,16 @@ class LyricsProviders(
         album: String?,
         preferred: Sources? = null,
         exclude: Sources? = null,
-    ): ProviderLyrics? {
-        val ttmlSources =
-            setOf(
-                Sources.LRC_RED,
-                Sources.BINI_LYRICS,
-                Sources.BETTER_LYRICS,
-                Sources.LYRICS_PLUS,
-                Sources.UNISON,
+    ): ProviderLyrics? =
+        fetchChain(
+                title,
+                artist,
+                album,
+                preferred,
+                only = TTML_SOURCES,
+                exclude = setOfNotNull(exclude),
             )
-        val candidates =
-            orderedChain(preferred).filter { it.source in ttmlSources && it.source != exclude }
-        return coroutineScope {
-            candidates
-                .map { provider ->
-                    async { provider.fetch(title, artist, album) }
-                }
-                .map { it.await() }
-                .firstOrNull { it?.ttmlLyrics != null }
-        }
-    }
+            .firstOrNull { it.ttmlLyrics != null }
 
     /** Song candidates from providers that have their own search (lrc.red, NetEase). */
     suspend fun searchCandidates(query: String): List<ProviderSearchCandidate> =
@@ -852,9 +885,5 @@ class LyricsProviders(
         artist: String,
         album: String?,
         preferred: Sources? = null,
-    ): List<ProviderLyrics> = coroutineScope {
-        orderedChain(preferred)
-            .map { provider -> async { provider.fetch(title, artist, album) } }
-            .mapNotNull { it.await() }
-    }
+    ): List<ProviderLyrics> = fetchChain(title, artist, album, preferred)
 }
