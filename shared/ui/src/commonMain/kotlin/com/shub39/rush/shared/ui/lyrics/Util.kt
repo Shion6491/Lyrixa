@@ -114,12 +114,22 @@ fun updateSelectedLines(
 }
 
 fun getCurrentLyricIndex(playbackPosition: Long, lyrics: List<Lyric>): Int {
-    return if (lyrics.indexOfLast { it.time <= playbackPosition } < 0) {
-        0
-    } else {
-        lyrics.indexOfLast { it.time <= playbackPosition }
-    }
+    val started = lyrics.indexOfLast { it.time <= playbackPosition }
+    if (started < 0) return 0
+    if (lyrics[started].text.isNotBlank()) return started
+
+    // Empty line = instrumental gap. Providers often stamp it before the
+    // previous line has finished, or only a moment before the next line,
+    // which yanked the highlight to the dots mid-lyric. Stay on the
+    // previous sung line unless this is a real, long gap.
+    val previous = (started - 1 downTo 0).firstOrNull { lyrics[it].text.isNotBlank() }
+        ?: return started
+    val next = lyrics.getOrNull(started + 1)
+    val gapMs = (next?.time ?: Long.MAX_VALUE) - lyrics[started].time
+    return if (gapMs < INSTRUMENTAL_MIN_GAP_MS) previous else started
 }
+
+const val INSTRUMENTAL_MIN_GAP_MS = 4_000L
 
 fun calculateLineProgress(currentTime: Long, startTime: Double, nextTime: Double?): Float {
     return nextTime?.let { nt ->
@@ -392,9 +402,18 @@ fun Song.toSongUi(): SongUi {
         sourceUrl = sourceUrl,
         artUrl = artUrl,
         lyrics = breakLyrics(lyrics),
-        syncedLyrics = syncedLyrics?.let { parseLyrics(it) },
+        // An empty/unparseable synced payload must count as absent: as a
+        // non-null empty list it switched the page to the synced view and
+        // rendered nothing even when plain lyrics existed.
+        syncedLyrics =
+            syncedLyrics?.let { parseLyrics(it) }?.takeIf { lines ->
+                lines.any { it.text.isNotBlank() }
+            },
         geniusLyrics = geniusLyrics?.let { breakLyrics(it) },
-        ttmlLyrics = ttmlLyrics?.let { TTMLParser.parseTTML(it) },
+        ttmlLyrics =
+            ttmlLyrics?.let { TTMLParser.parseTTML(it) }?.takeIf { lines ->
+                lines.any { it.words.isNotEmpty() || it.text.isNotBlank() }
+            },
     )
 }
 

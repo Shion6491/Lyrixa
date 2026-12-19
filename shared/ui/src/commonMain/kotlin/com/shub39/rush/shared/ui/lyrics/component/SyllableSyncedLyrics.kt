@@ -94,7 +94,42 @@ fun SyllableSyncedLyrics(
 
     val currentPlayingIndex =
         remember(playbackInfo.position, ttmlLyrics) {
-            ttmlLyrics.indexOfLast { (it.startTime * 1000).toLong() <= playbackInfo.position }
+            val started =
+                ttmlLyrics.indexOfLast {
+                    (it.startTime * 1000).toLong() <= playbackInfo.position
+                }
+            if (started < 0) {
+                0
+            } else {
+                val line = ttmlLyrics[started]
+                if (line.words.isNotEmpty() || line.text.isNotBlank()) {
+                    started
+                } else {
+                    // Empty line = instrumental dots. Its timestamp often
+                    // lands while the previous line is still being sung, or
+                    // just before the next line; only take over for a real
+                    // long gap, otherwise stay on the previous sung line.
+                    val previous =
+                        (started - 1 downTo 0).firstOrNull {
+                            ttmlLyrics[it].words.isNotEmpty() ||
+                                ttmlLyrics[it].text.isNotBlank()
+                        }
+                    val previousEndMs =
+                        previous?.let {
+                            (ttmlLyrics[it].words.maxOfOrNull { w -> w.endTime } ?: 0.0) * 1000
+                        } ?: 0.0
+                    val nextStartMs =
+                        ttmlLyrics.getOrNull(started + 1)?.let { it.startTime * 1000 }
+                            ?: Double.MAX_VALUE
+                    val gapMs = nextStartMs - line.startTime * 1000
+                    when {
+                        previous == null -> started
+                        playbackInfo.position < previousEndMs -> previous
+                        gapMs < 4_000 -> previous
+                        else -> started
+                    }
+                }
+            }
         }
 
     val romanizedTtml =

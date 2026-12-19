@@ -404,7 +404,12 @@ class RushRepository(
         when (searchResult) {
             is LineSyncedLyricsSearchResult -> {
                 localDao.updateSyncedLyricsById(id, searchResult.lineSyncedLyrics)
-                localDao.updatePlainLyricsById(id, searchResult.plainLyrics)
+                localDao.updatePlainLyricsById(
+                    id,
+                    searchResult.plainLyrics.ifBlank {
+                        LyricsFormat.lrcToPlain(searchResult.lineSyncedLyrics)
+                    },
+                )
             }
 
             is PlainLyricsSearchResult ->
@@ -412,9 +417,12 @@ class RushRepository(
 
             is SyllableSyncedLyricsSearchResult -> {
                 localDao.updateTTMLLyricsById(id, searchResult.syllableSyncedLyrics)
-                if (searchResult.plainLyrics.isNotBlank()) {
-                    localDao.updatePlainLyricsById(id, searchResult.plainLyrics)
-                }
+                localDao.updatePlainLyricsById(
+                    id,
+                    searchResult.plainLyrics.ifBlank {
+                        LyricsFormat.ttmlToPlain(searchResult.syllableSyncedLyrics)
+                    },
+                )
             }
         }
     }

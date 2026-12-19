@@ -74,6 +74,28 @@ class SessionController(
                     return@withLock false
                 }
 
+            // A song saved when every provider missed (or before a provider
+            // existed) has no lyrics at all; serving it from cache forever
+            // showed a blank page even though lyrics are available now.
+            // Refetch once instead.
+            if (!song.hasAnyLyrics()) {
+                val refetched =
+                    repo.fetchSong(
+                        SearchResult(
+                            id = song.id,
+                            title = song.title,
+                            artist = song.artists,
+                            album = song.album,
+                            artUrl = song.artUrl ?: "",
+                            url = song.sourceUrl,
+                        )
+                    )
+                if (refetched is Result.Success) {
+                    succeedLoad(request, refetched.data.toSongUi(), autoSync)
+                    return@withLock true
+                }
+            }
+
             succeedLoad(request, song, autoSync)
             true
         }
@@ -139,7 +161,7 @@ class SessionController(
             repo.correctLyrics(id, searchResult)
 
             val song = repo.getSong(id).toSongUi()
-            val syncedAvailable = song.syncedLyrics != null || song.ttmlLyrics != null
+            val syncedAvailable = song.hasSyncedLyrics()
 
             _state.update {
                 it.copy(
@@ -174,7 +196,7 @@ class SessionController(
             if (!found) return@launch
             if (_state.value.song?.id != id) return@launch
             val song = repo.getSong(id).toSongUi()
-            val syncedAvailable = song.syncedLyrics != null || song.ttmlLyrics != null
+            val syncedAvailable = song.hasSyncedLyrics()
             _state.update {
                 it.copy(
                     song = song,
@@ -230,7 +252,7 @@ class SessionController(
     private fun succeedLoad(request: Long, song: SongUi, autoSync: Boolean) {
         if (request != requestId) return
 
-        val syncedAvailable = song.syncedLyrics != null || song.ttmlLyrics != null
+        val syncedAvailable = song.hasSyncedLyrics()
         _state.update {
             it.copy(
                 song = song,
@@ -262,3 +284,12 @@ class SessionController(
         }
     }
 }
+
+private fun SongUi.hasSyncedLyrics(): Boolean =
+    syncedLyrics?.any { it.text.isNotBlank() } == true ||
+        ttmlLyrics?.any { it.words.isNotEmpty() || it.text.isNotBlank() } == true
+
+private fun SongUi.hasAnyLyrics(): Boolean =
+    lyrics.any { it.value.isNotBlank() } ||
+        geniusLyrics?.any { it.value.isNotBlank() } == true ||
+        hasSyncedLyrics()

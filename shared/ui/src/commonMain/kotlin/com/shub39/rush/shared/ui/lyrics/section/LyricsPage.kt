@@ -448,7 +448,11 @@ fun LyricsPageContent(
                                             }
                                         }
 
-                                        if (!state.sync) {
+                                        if (
+                                            !state.sync ||
+                                                (lyricsState.song.ttmlLyrics == null &&
+                                                    lyricsState.song.syncedLyrics == null)
+                                        ) {
                                             PlainLyrics(
                                                 state = state,
                                                 lazyListState = lazyListState,
@@ -583,7 +587,11 @@ fun LyricsPageContent(
                                                 )
                                             }
 
-                                            if (!state.sync) {
+                                            if (
+                                            !state.sync ||
+                                                (lyricsState.song.ttmlLyrics == null &&
+                                                    lyricsState.song.syncedLyrics == null)
+                                        ) {
                                                 PlainLyrics(
                                                     state = state,
                                                     lazyListState = lazyListState,
