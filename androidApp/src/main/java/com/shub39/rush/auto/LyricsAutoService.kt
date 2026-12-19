@@ -118,8 +118,8 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
             MediaBrowserCompat.MediaItem(
                 MediaDescriptionCompat.Builder()
                     .setMediaId(NOW_PLAYING_ID)
-                    .setTitle("再生中の歌詞")
-                    .setSubtitle("今の曲の同期歌詞を車の画面に表示します")
+                    .setTitle(getString(com.shub39.rush.R.string.auto_now_playing_lyrics))
+                    .setSubtitle(getString(com.shub39.rush.R.string.auto_now_playing_lyrics_desc))
                     .build(),
                 MediaBrowserCompat.MediaItem.FLAG_PLAYABLE,
             )

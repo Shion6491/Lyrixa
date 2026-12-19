@@ -130,4 +130,9 @@
     <string name="provider_auto">Auto (default order)</string>
     <string name="canvas_wifi_only">Canvas on Wi-Fi only</string>
     <string name="canvas_wifi_only_desc">On mobile data, show cover art instead of streaming Canvas</string>
+    <string name="custom_font_import">Import custom font</string>
+    <string name="custom_font_import_desc">Choose a .ttf / .otf file</string>
+    <string name="select">Select</string>
+    <string name="ui_style">UI style</string>
+    <string name="github_repo_desc">Lyrixa repository (source code and issues)</string>
 </resources>

@@ -335,7 +335,7 @@ class LyricsVM(
         viewModelScope.launch(Dispatchers.Default) {
             sessionController.state
                 .map { it.song }
-                .distinctUntilChangedBy { it?.id }
+                .distinctUntilChangedBy { it?.id to (it?.ttmlLyrics == null) }
                 .collect { song ->
                     if (song != null && song.ttmlLyrics == null) {
                         sessionController.ensureSyllableLyrics(

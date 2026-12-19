@@ -3,20 +3,18 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Lyrixa "L." : navy stem -->
+    <!-- Lyrixa "L." kept inside the adaptive-icon safe zone so round and
+         squircle masks do not crop the period -->
     <path
         android:fillColor="#0D142A"
-        android:pathData="M36,82 L36,31.5 A5.5,5.5 0 0 1 47,31.5 L47,82 Z" />
-    <!-- foot, cyan half -->
+        android:pathData="M32,78 L32,35 A5,5 0 0 1 42,35 L42,78 Z" />
     <path
         android:fillColor="#06B6D4"
-        android:pathData="M36,71 L56,71 L56,82 L36,82 Z" />
-    <!-- foot, violet half with rounded end -->
+        android:pathData="M32,68 L52,68 L52,78 L32,78 Z" />
     <path
         android:fillColor="#8B5CF6"
-        android:pathData="M56,71 L70.5,71 A5.5,5.5 0 0 1 70.5,82 L56,82 Z" />
-    <!-- period -->
+        android:pathData="M52,68 L63,68 A5,5 0 0 1 63,78 L52,78 Z" />
     <path
         android:fillColor="#06B6D4"
-        android:pathData="M84,71 A5.5,5.5 0 1 0 84,82 A5.5,5.5 0 1 0 84,71 Z" />
+        android:pathData="M73,68 A5,5 0 1 0 73,78 A5,5 0 1 0 73,68 Z" />
 </vector>

@@ -292,16 +292,18 @@ fun LookAndFeelPage(
                         }
 
                         ListItem(
-                            content = { Text(text = "カスタムフォントを取り込む") },
+                            content = { Text(text = stringResource(Res.string.custom_font_import)) },
                             supportingContent = {
                                 Text(
                                     text =
                                         state.theme.customFontName
-                                            ?: ".ttf / .otf ファイルを選択"
+                                            ?: stringResource(Res.string.custom_font_import_desc)
                                 )
                             },
                             trailingContent = {
-                                Button(onClick = { fontPicker.launch() }) { Text("選択") }
+                                Button(onClick = { fontPicker.launch() }) {
+                                    Text(stringResource(Res.string.select))
+                                }
                             },
                             colors = listItemColors(),
                             modifier = Modifier.clip(middleItemShape()),

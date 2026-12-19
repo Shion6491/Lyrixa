@@ -147,7 +147,7 @@ private fun LazyListScope.engagementLinks(uriHandler: UriHandler) {
                 )
             },
             content = { Text(text = "GitHub") },
-            supportingContent = { Text(text = "Lyrixaのリポジトリ（ソースコード・Issue）") },
+            supportingContent = { Text(text = stringResource(Res.string.github_repo_desc)) },
             modifier =
                 Modifier.clip(detachedItemShape()).clickable {
                     uriHandler.openUri("https://github.com/Shion6491/Lyrixa")

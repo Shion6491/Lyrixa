@@ -94,4 +94,9 @@
     <string name="provider_auto">自動（標準の順番）</string>
     <string name="canvas_wifi_only">CanvasはWi-Fi時のみ</string>
     <string name="canvas_wifi_only_desc">モバイル通信時はCanvasを流さずカバーアートを表示</string>
+    <string name="custom_font_import">カスタムフォントを取り込む</string>
+    <string name="custom_font_import_desc">.ttf / .otf ファイルを選択</string>
+    <string name="select">選択</string>
+    <string name="ui_style">UIスタイル</string>
+    <string name="github_repo_desc">Lyrixaのリポジトリ（ソースコード・Issue）</string>
 </resources>

@@ -126,7 +126,13 @@ class RushRepository(
                     }
                     else -> preferredLyrics
                 }
-            syllableCheckedIds += result.id
+            // Only remember the check when TTML was actually found. Marking
+            // every fetch blocked the background syllable lookup for songs
+            // whose TTML provider merely timed out in this round, leaving
+            // them stuck on line sync even though syllable lyrics exist.
+            if (syllableLyrics?.ttmlLyrics != null || providerLyrics?.ttmlLyrics != null) {
+                syllableCheckedIds += result.id
+            }
 
             return Result.Success<Song, SourceError>(
                     Song(
@@ -349,13 +355,13 @@ class RushRepository(
         album: String?,
     ): Boolean {
         if (id in syllableCheckedIds) return false
-        syllableCheckedIds += id
         val preferred = lyricsPrefs.getPreferredProviderFlow().first()
         val syllable =
             withContext(Dispatchers.IO) {
                 lyricsProviders.fetchSyllable(title, artist, album, preferred)
             } ?: return false
         val ttml = syllable.ttmlLyrics ?: return false
+        syllableCheckedIds += id
         localDao.updateTTMLLyricsById(id, ttml)
         // A song saved with no plain lyrics (e.g. LRCLIB had nothing) would
         // otherwise keep showing the empty plain view even after TTML arrives.

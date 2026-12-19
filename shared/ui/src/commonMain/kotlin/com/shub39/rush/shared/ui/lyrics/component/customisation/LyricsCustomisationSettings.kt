@@ -375,7 +375,7 @@ fun LazyListScope.lyricsCustomisationSettings(
             )
             ListItemCard(shape = middleItemShape()) {
                 ListSelect(
-                    title = "UIスタイル",
+                    title = stringResource(Res.string.ui_style),
                     options = listOf(false, true),
                     selected = state.liquidGlass,
                     onSelectedChange = {
