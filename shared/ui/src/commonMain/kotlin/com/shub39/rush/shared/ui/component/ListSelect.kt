@@ -225,9 +225,11 @@ fun <T> ListSelect(
                                     disabledContentColor =
                                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                                     checkedContainerColor =
-                                        MaterialTheme.colorScheme.secondaryContainer,
+                                        MaterialTheme.colorScheme.primaryContainer.copy(
+                                            alpha = 0.65f
+                                        ),
                                     checkedContentColor =
-                                        MaterialTheme.colorScheme.onSecondaryContainer,
+                                        MaterialTheme.colorScheme.onPrimaryContainer,
                                 ),
                         shapes =
                             when (index) {
