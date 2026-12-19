@@ -27,8 +27,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.toArgb
@@ -228,6 +232,30 @@ fun LyricsAlignment.toTransformOrigin(): TransformOrigin {
     }
 }
 
+
+/**
+ * Fades content in only around the vertical center: transparent at the top
+ * and bottom edges, fully visible in the middle. Layered over a strongly
+ * blurred copy of the same artwork, this gives a background whose blur is
+ * heavy at the edges and light in the center, where the cover art shows
+ * through almost clearly.
+ */
+private fun Modifier.centerFadeMask(): Modifier =
+    this.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                brush =
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.32f to Color.Black,
+                        0.68f to Color.Black,
+                        1f to Color.Transparent,
+                    ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+
 @Composable
 fun BoxScope.ApplyLyricsBackground(
     background: LyricsBackground,
@@ -242,12 +270,22 @@ fun BoxScope.ApplyLyricsBackground(
 ) {
     when (background) {
         ALBUM_ART -> {
+            // Heavy blur everywhere, then a lightly blurred copy faded in
+            // around the center so the cover art is almost clear there.
             ArtFromUrl(
                 imageUrl = artUrl,
                 modifier =
                     Modifier.matchParentSize()
                         .scale(1.3f)
-                        .blur(80.dp, BlurredEdgeTreatment.Unbounded),
+                        .blur(60.dp, BlurredEdgeTreatment.Unbounded),
+            )
+            ArtFromUrl(
+                imageUrl = artUrl,
+                modifier =
+                    Modifier.matchParentSize()
+                        .scale(1.3f)
+                        .blur(6.dp, BlurredEdgeTreatment.Unbounded)
+                        .centerFadeMask(),
             )
 
             Box(
@@ -265,18 +303,28 @@ fun BoxScope.ApplyLyricsBackground(
                     modifier =
                         Modifier.matchParentSize()
                             .scale(1.25f)
-                            .blur(28.dp, BlurredEdgeTreatment.Unbounded),
+                            .blur(48.dp, BlurredEdgeTreatment.Unbounded),
                 )
             } else {
-                // No Canvas for this song, or on mobile data: lightly blurred artwork.
+                // No Canvas for this song, or on mobile data: blurred artwork.
                 ArtFromUrl(
                     imageUrl = artUrl,
                     modifier =
                         Modifier.matchParentSize()
                             .scale(1.35f)
-                            .blur(24.dp, BlurredEdgeTreatment.Unbounded),
+                            .blur(48.dp, BlurredEdgeTreatment.Unbounded),
                 )
             }
+            // Lightly blurred cover art faded in around the center, so the
+            // artwork is almost clear there while the edges stay heavily blurred.
+            ArtFromUrl(
+                imageUrl = artUrl,
+                modifier =
+                    Modifier.matchParentSize()
+                        .scale(1.35f)
+                        .blur(6.dp, BlurredEdgeTreatment.Unbounded)
+                        .centerFadeMask(),
+            )
             Box(
                 modifier =
                     Modifier.matchParentSize().background(color = cardBackground.copy(alpha = 0.35f))
