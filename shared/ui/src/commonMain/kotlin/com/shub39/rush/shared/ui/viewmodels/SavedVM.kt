@@ -56,12 +56,14 @@ class SavedVM(
                 sessionController.state,
                 rushController.state,
                 lyricsPrefs.getLiquidGlassFlow(),
-            ) { saved, session, rush, liquidGlass ->
+                lyricsPrefs.getLiquidGlassAlphaFlow(),
+            ) { saved, session, rush, liquidGlass, liquidGlassAlpha ->
                 saved.copy(
                     nowPlaying = session.song,
                     rush = rush,
                     extractedColors = session.extractedColors,
                     liquidGlass = liquidGlass,
+                    liquidGlassAlpha = liquidGlassAlpha,
                 )
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SavedPageState())

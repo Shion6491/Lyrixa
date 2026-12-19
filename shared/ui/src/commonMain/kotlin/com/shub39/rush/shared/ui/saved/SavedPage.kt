@@ -258,7 +258,7 @@ private fun WideSavedPage(
                                                                 lens(16.dp.toPx(), 32.dp.toPx())
                                                             },
                                                             onDrawSurface = {
-                                                                drawRect(Color.White.copy(alpha = 0.15f))
+                                                                drawRect(Color.White.copy(alpha = state.liquidGlassAlpha))
                                                             },
                                                         )
                                                     }
@@ -342,7 +342,7 @@ private fun CompactSavedPage(
                                                 lens(16.dp.toPx(), 32.dp.toPx())
                                             },
                                             onDrawSurface = {
-                                                drawRect(Color.White.copy(alpha = 0.15f))
+                                                drawRect(Color.White.copy(alpha = state.liquidGlassAlpha))
                                             },
                                         )
                                     }
@@ -352,6 +352,7 @@ private fun CompactSavedPage(
                         ) {
                             ListSelect(
                                 title = null,
+                                transparent = state.liquidGlass,
                                 options = SortOrder.entries.toList(),
                                 selected = state.sortOrder,
                                 onSelectedChange = {
@@ -417,7 +418,7 @@ private fun CompactSavedPage(
                                                             lens(16.dp.toPx(), 32.dp.toPx())
                                                         },
                                                         onDrawSurface = {
-                                                            drawRect(Color.White.copy(alpha = 0.15f))
+                                                            drawRect(Color.White.copy(alpha = state.liquidGlassAlpha))
                                                         },
                                                     )
                                                 }
@@ -481,6 +482,7 @@ private fun SavedSongsPane(
                     SongCard(
                         song = song,
                         liquidGlass = state.liquidGlass,
+                        liquidGlassAlpha = state.liquidGlassAlpha,
                         onDelete = { onAction(SavedPageAction.OnDeleteSong(song)) },
                         onClick = {
                             onAction(SavedPageAction.ChangeCurrentSong(song.id))

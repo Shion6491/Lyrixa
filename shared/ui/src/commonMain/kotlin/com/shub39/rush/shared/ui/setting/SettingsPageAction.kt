@@ -40,6 +40,8 @@ sealed interface SettingsPageAction {
 
     data class OnLiquidGlassChange(val enabled: Boolean) : SettingsPageAction
 
+    data class OnLiquidGlassAlphaChange(val alpha: Float) : SettingsPageAction
+
     data object OnDeleteSongs : SettingsPageAction
 
     data object ResetBackup : SettingsPageAction

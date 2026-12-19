@@ -52,6 +52,7 @@ fun SongCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     liquidGlass: Boolean = false,
+    liquidGlassAlpha: Float = 0.15f,
 ) {
     Card(
         modifier =
@@ -67,7 +68,7 @@ fun SongCard(
             CardDefaults.cardColors(
                 containerColor =
                     MaterialTheme.colorScheme.surfaceContainerHigh.copy(
-                        alpha = if (liquidGlass) 0.42f else 0.72f
+                        alpha = if (liquidGlass) (0.25f + liquidGlassAlpha) else 0.72f
                     )
             ),
         border =

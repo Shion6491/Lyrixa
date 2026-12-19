@@ -58,6 +58,8 @@ import com.shub39.rush.shared.core.enums.Fonts
 import com.shub39.rush.shared.ui.ContentMaxWidth
 import com.shub39.rush.shared.ui.component.ColorPickerDialog
 import com.shub39.rush.shared.ui.component.ExpressiveSwitch
+import com.shub39.rush.shared.ui.component.ListItemCard
+import com.shub39.rush.shared.ui.component.SettingSlider
 import com.shub39.rush.shared.ui.component.ExpressiveTopBar
 import com.shub39.rush.shared.ui.component.LazierColumn
 import com.shub39.rush.shared.ui.component.ListSelect
@@ -328,6 +330,23 @@ fun LookAndFeelPage(
                             colors = listItemColors(),
                             modifier = Modifier.clip(middleItemShape()),
                         )
+
+                        if (state.liquidGlass) {
+                            ListItemCard(shape = middleItemShape()) {
+                                SettingSlider(
+                                    title = stringResource(Res.string.liquid_glass_opacity),
+                                    value = state.liquidGlassAlpha,
+                                    onValueChange = {
+                                        onAction(
+                                            SettingsPageAction.OnLiquidGlassAlphaChange(it)
+                                        )
+                                    },
+                                    valueToShow = "${(state.liquidGlassAlpha * 100).toInt()}%",
+                                    steps = 23,
+                                    valueRange = 0f..0.6f,
+                                )
+                            }
+                        }
 
                         if (!state.theme.materialTheme) {
                             // amoled switch

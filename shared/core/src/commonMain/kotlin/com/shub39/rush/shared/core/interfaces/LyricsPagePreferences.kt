@@ -107,4 +107,9 @@ interface LyricsPagePreferences {
     fun getLiquidGlassFlow(): Flow<Boolean>
 
     suspend fun updateLiquidGlass(enabled: Boolean)
+
+    /** Liquid Glass surface opacity, 0f (clear) to 0.6f. */
+    fun getLiquidGlassAlphaFlow(): Flow<Float>
+
+    suspend fun updateLiquidGlassAlpha(alpha: Float)
 }

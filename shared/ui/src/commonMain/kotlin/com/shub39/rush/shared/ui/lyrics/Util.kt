@@ -307,16 +307,32 @@ fun BoxScope.ApplyLyricsBackground(
         SPOTIFY_CANVAS -> {
             // Stream the Canvas video only on Wi-Fi; on mobile data show the
             // cover art instead so the loop does not eat the data plan.
+            // A single Canvas layer: layering cover art over it made the
+            // video visibly move behind a static image.
             if (canvasUrl != null && (!canvasWifiOnly || rememberIsWifiConnected())) {
                 CanvasVideoBackground(
                     url = canvasUrl,
                     modifier =
                         Modifier.matchParentSize()
                             .scale(1.25f)
-                            .blur(48.dp, BlurredEdgeTreatment.Unbounded),
+                            .blur(10.dp, BlurredEdgeTreatment.Unbounded),
+                )
+                // Heavier scrim toward the edges, clearer in the center.
+                Box(
+                    modifier =
+                        Modifier.matchParentSize()
+                            .background(
+                                brush =
+                                    Brush.verticalGradient(
+                                        0f to cardBackground.copy(alpha = 0.55f),
+                                        0.32f to cardBackground.copy(alpha = 0.18f),
+                                        0.68f to cardBackground.copy(alpha = 0.18f),
+                                        1f to cardBackground.copy(alpha = 0.55f),
+                                    )
+                            )
                 )
             } else {
-                // No Canvas for this song, or on mobile data: blurred artwork.
+                // No Canvas for this song, or on mobile data: gradient-blurred artwork.
                 ArtFromUrl(
                     imageUrl = artUrl,
                     modifier =
@@ -324,21 +340,20 @@ fun BoxScope.ApplyLyricsBackground(
                             .scale(1.35f)
                             .blur(48.dp, BlurredEdgeTreatment.Unbounded),
                 )
+                ArtFromUrl(
+                    imageUrl = artUrl,
+                    modifier =
+                        Modifier.matchParentSize()
+                            .scale(1.35f)
+                            .blur(6.dp, BlurredEdgeTreatment.Unbounded)
+                            .centerFadeMask(),
+                )
+                Box(
+                    modifier =
+                        Modifier.matchParentSize()
+                            .background(color = cardBackground.copy(alpha = 0.35f))
+                )
             }
-            // Lightly blurred cover art faded in around the center, so the
-            // artwork is almost clear there while the edges stay heavily blurred.
-            ArtFromUrl(
-                imageUrl = artUrl,
-                modifier =
-                    Modifier.matchParentSize()
-                        .scale(1.35f)
-                        .blur(6.dp, BlurredEdgeTreatment.Unbounded)
-                        .centerFadeMask(),
-            )
-            Box(
-                modifier =
-                    Modifier.matchParentSize().background(color = cardBackground.copy(alpha = 0.35f))
-            )
         }
 
         WAVE -> {

@@ -159,6 +159,10 @@ class SettingsVM(
                 is SettingsPageAction.OnLiquidGlassChange -> {
                     lyricsPrefs.updateLiquidGlass(action.enabled)
                 }
+
+                is SettingsPageAction.OnLiquidGlassAlphaChange -> {
+                    lyricsPrefs.updateLiquidGlassAlpha(action.alpha)
+                }
             }
         }
     }
@@ -239,6 +243,11 @@ class SettingsVM(
                 lyricsPrefs
                     .getLiquidGlassFlow()
                     .onEach { pref -> _state.update { it.copy(liquidGlass = pref) } }
+                    .launchIn(this)
+
+                lyricsPrefs
+                    .getLiquidGlassAlphaFlow()
+                    .onEach { pref -> _state.update { it.copy(liquidGlassAlpha = pref) } }
                     .launchIn(this)
 
                 datastore

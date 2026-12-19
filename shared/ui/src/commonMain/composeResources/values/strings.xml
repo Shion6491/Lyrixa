@@ -135,4 +135,5 @@
     <string name="select">Select</string>
     <string name="ui_style">UI style</string>
     <string name="github_repo_desc">Lyrixa repository (source code and issues)</string>
+    <string name="liquid_glass_opacity">Liquid Glass opacity</string>
 </resources>

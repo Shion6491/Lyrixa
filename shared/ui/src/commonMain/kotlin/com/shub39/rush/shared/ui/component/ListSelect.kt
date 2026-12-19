@@ -35,6 +35,7 @@ import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,6 +76,7 @@ fun <T> ListSelect(
     labelProvider: @Composable (T) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    transparent: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         title?.let { Text(text = title, style = MaterialTheme.typography.titleMedium) }
@@ -203,6 +205,15 @@ fun <T> ListSelect(
                         content = { labelProvider(option) },
                         modifier = Modifier.weight(1f + animatedWeight),
                         interactionSource = interactionSource,
+                        colors =
+                            if (transparent)
+                                ToggleButtonDefaults.toggleButtonColors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    checkedContainerColor = Color.Transparent,
+                                    checkedContentColor = MaterialTheme.colorScheme.onSurface,
+                                )
+                            else ToggleButtonDefaults.toggleButtonColors(),
                         shapes =
                             when (index) {
                                 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
