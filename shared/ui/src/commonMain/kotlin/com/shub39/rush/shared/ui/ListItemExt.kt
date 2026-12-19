@@ -31,38 +31,61 @@ private const val endCornerRadius = 24
 
 @Composable
 fun listItemColors(): ListItemColors {
+    val ios = LocalUiStyle.current == com.shub39.rush.shared.core.enums.UiStyle.IOS
     return ListItemDefaults.colors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+        containerColor =
+            if (ios) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f)
+            else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
         contentColor = MaterialTheme.colorScheme.onSurface,
         supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
-fun leadingItemShape(): Shape =
-    RoundedCornerShape(
-        topStart = endCornerRadius.dp,
-        topEnd = endCornerRadius.dp,
-        bottomEnd = connectedCornerRadius.dp,
-        bottomStart = connectedCornerRadius.dp,
+@Composable
+fun leadingItemShape(): Shape {
+    val ios = LocalUiStyle.current == com.shub39.rush.shared.core.enums.UiStyle.IOS
+    val end = if (ios) 20 else endCornerRadius
+    val connected = if (ios) 4 else connectedCornerRadius
+    return RoundedCornerShape(
+        topStart = end.dp,
+        topEnd = end.dp,
+        bottomEnd = connected.dp,
+        bottomStart = connected.dp,
     )
+}
 
-fun middleItemShape(): Shape =
-    RoundedCornerShape(
-        topStart = connectedCornerRadius.dp,
-        topEnd = connectedCornerRadius.dp,
-        bottomStart = connectedCornerRadius.dp,
-        bottomEnd = connectedCornerRadius.dp,
+@Composable
+fun middleItemShape(): Shape {
+    val connected =
+        if (LocalUiStyle.current == com.shub39.rush.shared.core.enums.UiStyle.IOS) 4
+        else connectedCornerRadius
+    return RoundedCornerShape(
+        topStart = connected.dp,
+        topEnd = connected.dp,
+        bottomStart = connected.dp,
+        bottomEnd = connected.dp,
     )
+}
 
-fun endItemShape(): Shape =
-    RoundedCornerShape(
-        topStart = connectedCornerRadius.dp,
-        topEnd = connectedCornerRadius.dp,
-        bottomEnd = endCornerRadius.dp,
-        bottomStart = endCornerRadius.dp,
+@Composable
+fun endItemShape(): Shape {
+    val ios = LocalUiStyle.current == com.shub39.rush.shared.core.enums.UiStyle.IOS
+    val end = if (ios) 20 else endCornerRadius
+    val connected = if (ios) 4 else connectedCornerRadius
+    return RoundedCornerShape(
+        topStart = connected.dp,
+        topEnd = connected.dp,
+        bottomEnd = end.dp,
+        bottomStart = end.dp,
     )
+}
 
-fun detachedItemShape(): Shape = RoundedCornerShape(endCornerRadius.dp)
+@Composable
+fun detachedItemShape(): Shape =
+    RoundedCornerShape(
+        (if (LocalUiStyle.current == com.shub39.rush.shared.core.enums.UiStyle.IOS) 20
+         else endCornerRadius).dp
+    )
 
 @Composable
 fun segmentedListItemShapes(

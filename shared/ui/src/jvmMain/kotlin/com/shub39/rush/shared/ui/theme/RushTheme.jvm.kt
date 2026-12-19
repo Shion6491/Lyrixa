@@ -37,7 +37,10 @@ actual fun RushTheme(theme: Theme, content: @Composable (() -> Unit)) {
             AppTheme.LIGHT -> false
         }
 
-    CompositionLocalProvider(LocalProgressiveBlurEnabled provides theme.isProgressiveBlurEnabled) {
+    CompositionLocalProvider(
+        LocalProgressiveBlurEnabled provides theme.isProgressiveBlurEnabled,
+        com.shub39.rush.shared.ui.LocalUiStyle provides theme.uiStyle,
+    ) {
         DynamicMaterialTheme(
             seedColor = Color(theme.seedColor),
             isDark = isDark,

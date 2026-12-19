@@ -60,7 +60,10 @@ actual fun RushTheme(theme: Theme, content: @Composable (() -> Unit)) {
             else -> dynamicColorScheme
         }
 
-    CompositionLocalProvider(LocalProgressiveBlurEnabled provides theme.isProgressiveBlurEnabled) {
+    CompositionLocalProvider(
+        LocalProgressiveBlurEnabled provides theme.isProgressiveBlurEnabled,
+        com.shub39.rush.shared.ui.LocalUiStyle provides theme.uiStyle,
+    ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme.lyrixa(isDark, theme.seedColor),
             motionScheme = MotionScheme.expressive(),

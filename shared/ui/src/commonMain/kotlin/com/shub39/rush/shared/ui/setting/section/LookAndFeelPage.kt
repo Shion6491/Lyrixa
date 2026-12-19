@@ -311,8 +311,24 @@ fun LookAndFeelPage(
                             modifier = Modifier.clip(middleItemShape()),
                         )
 
+                        ListItemCard(shape = middleItemShape()) {
+                            ListSelect(
+                                title = stringResource(Res.string.ui_style),
+                                options =
+                                    listOf(
+                                        com.shub39.rush.shared.core.enums.UiStyle.MATERIAL,
+                                        com.shub39.rush.shared.core.enums.UiStyle.IOS,
+                                    ),
+                                selected = state.theme.uiStyle,
+                                onSelectedChange = {
+                                    onAction(SettingsPageAction.OnUiStyleChange(it))
+                                },
+                                labelProvider = { Text(text = it.displayName, maxLines = 1) },
+                            )
+                        }
+
                         ListItem(
-                            content = { Text(text = stringResource(Res.string.ui_style)) },
+                            content = { Text(text = "Liquid Glass") },
                             supportingContent = {
                                 Text(
                                     text =

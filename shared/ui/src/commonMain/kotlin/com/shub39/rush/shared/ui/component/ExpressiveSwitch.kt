@@ -22,6 +22,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.shub39.rush.shared.core.enums.UiStyle
+import com.shub39.rush.shared.ui.LocalUiStyle
 import org.jetbrains.compose.resources.painterResource
 import rush.shared.ui.generated.resources.*
 
@@ -32,17 +35,33 @@ fun ExpressiveSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val ios = LocalUiStyle.current == UiStyle.IOS
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         enabled = enabled,
-        thumbContent = {
-            Icon(
+        colors =
+            if (ios)
+                SwitchDefaults.colors(
+                    checkedTrackColor = Color(0xFF34C759),
+                    checkedThumbColor = Color.White,
+                    checkedBorderColor = Color.Transparent,
+                    uncheckedTrackColor = Color(0xFFE9E9EA),
+                    uncheckedThumbColor = Color.White,
+                    uncheckedBorderColor = Color.Transparent,
+                )
+            else SwitchDefaults.colors(),
+        thumbContent =
+            if (ios) null
+            else {
+                {
+                    Icon(
                 painter = painterResource(if (checked) Res.drawable.check else Res.drawable.close),
                 contentDescription = null,
-                modifier = Modifier.size(SwitchDefaults.IconSize),
-            )
-        },
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                }
+            },
     )
 }

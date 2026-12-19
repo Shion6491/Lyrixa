@@ -115,6 +115,13 @@ class GlobalVM(
                     .launchIn(this)
 
                 otherPreferences
+                    .getUiStyleFlow()
+                    .onEach { pref ->
+                        _state.update { it.copy(theme = it.theme.copy(uiStyle = pref)) }
+                    }
+                    .launchIn(this)
+
+                otherPreferences
                     .getMaterialYouFlow()
                     .onEach { pref ->
                         _state.update { it.copy(theme = it.theme.copy(materialTheme = pref)) }

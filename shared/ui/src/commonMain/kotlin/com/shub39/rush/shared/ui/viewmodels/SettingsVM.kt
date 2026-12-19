@@ -132,6 +132,10 @@ class SettingsVM(
                 is SettingsPageAction.OnPaletteChange -> {
                     datastore.updatePaletteStyle(action.style)
                 }
+
+                is SettingsPageAction.OnUiStyleChange -> {
+                    datastore.updateUiStyle(action.style)
+                }
                 is SettingsPageAction.OnMaterialThemeToggle -> {
                     datastore.updateMaterialTheme(action.pref)
                 }

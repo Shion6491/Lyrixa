@@ -31,3 +31,6 @@ expect fun progressiveBlurPossible(): Boolean
  * container picks it up without being told explicitly.
  */
 val LocalProgressiveBlurEnabled = staticCompositionLocalOf { defaultProgressiveBlurEnabled() }
+
+val LocalUiStyle =
+    staticCompositionLocalOf { com.shub39.rush.shared.core.enums.UiStyle.MATERIAL }

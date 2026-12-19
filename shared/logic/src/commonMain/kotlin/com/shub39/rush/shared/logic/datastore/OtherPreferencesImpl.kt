@@ -26,6 +26,7 @@ import com.shub39.rush.shared.core.enums.AppTheme
 import com.shub39.rush.shared.core.enums.Fonts
 import com.shub39.rush.shared.core.enums.PaletteStyle
 import com.shub39.rush.shared.core.enums.SortOrder
+import com.shub39.rush.shared.core.enums.UiStyle
 import com.shub39.rush.shared.core.interfaces.OtherPreferences
 import com.shub39.rush.shared.core.theme.defaultProgressiveBlurEnabled
 import com.shub39.rush.shared.core.valueOfOrNull
@@ -51,6 +52,7 @@ class OtherPreferencesImpl(private val datastore: DataStore<Preferences>) : Othe
         private val amoledPref = booleanPreferencesKey("with_amoled")
         private val paletteStyle = stringPreferencesKey("palette_style")
         private val materialTheme = booleanPreferencesKey("material_theme")
+        private val uiStyle = stringPreferencesKey("ui_style")
         private val sortOrder = stringPreferencesKey("sort_order")
         private val selectedFont = stringPreferencesKey("font")
         private val rushMode = booleanPreferencesKey("rush_mode_enabled")
@@ -104,6 +106,16 @@ class OtherPreferencesImpl(private val datastore: DataStore<Preferences>) : Othe
 
     override suspend fun updatePaletteStyle(style: PaletteStyle) {
         datastore.edit { settings -> settings[paletteStyle] = style.name }
+    }
+
+    override fun getUiStyleFlow(): Flow<UiStyle> =
+        datastore.data.map { preferences ->
+            valueOfOrNull<UiStyle>(preferences[uiStyle] ?: UiStyle.MATERIAL.name)
+                ?: UiStyle.MATERIAL
+        }
+
+    override suspend fun updateUiStyle(style: UiStyle) {
+        datastore.edit { settings -> settings[uiStyle] = style.name }
     }
 
     override fun getSortOrderFlow(): Flow<SortOrder> =
