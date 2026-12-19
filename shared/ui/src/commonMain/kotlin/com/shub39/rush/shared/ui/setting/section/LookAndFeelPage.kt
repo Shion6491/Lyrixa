@@ -309,6 +309,26 @@ fun LookAndFeelPage(
                             modifier = Modifier.clip(middleItemShape()),
                         )
 
+                        ListItem(
+                            content = { Text(text = stringResource(Res.string.ui_style)) },
+                            supportingContent = {
+                                Text(
+                                    text =
+                                        if (state.liquidGlass) "Liquid Glass" else "Material"
+                                )
+                            },
+                            trailingContent = {
+                                ExpressiveSwitch(
+                                    checked = state.liquidGlass,
+                                    onCheckedChange = {
+                                        onAction(SettingsPageAction.OnLiquidGlassChange(it))
+                                    },
+                                )
+                            },
+                            colors = listItemColors(),
+                            modifier = Modifier.clip(middleItemShape()),
+                        )
+
                         if (!state.theme.materialTheme) {
                             // amoled switch
                             ListItem(

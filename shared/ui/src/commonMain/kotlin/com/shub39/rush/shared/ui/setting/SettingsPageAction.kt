@@ -38,6 +38,8 @@ sealed interface SettingsPageAction {
 
     data class OnProgressiveBlurChange(val pref: Boolean) : SettingsPageAction
 
+    data class OnLiquidGlassChange(val enabled: Boolean) : SettingsPageAction
+
     data object OnDeleteSongs : SettingsPageAction
 
     data object ResetBackup : SettingsPageAction

@@ -192,6 +192,15 @@ class SessionController(
      */
     fun ensureSyllableLyrics(id: Long, title: String, artist: String, album: String?) {
         scope.launch {
+            if (_state.value.song?.artUrl.isNullOrBlank()) {
+                repo.ensureArtwork(id, title, artist)?.let { artUrl ->
+                    if (_state.value.song?.id == id) {
+                        _state.update { current ->
+                            current.copy(song = current.song?.copy(artUrl = artUrl))
+                        }
+                    }
+                }
+            }
             val found = repo.ensureSyllableLyrics(id, title, artist, album)
             if (!found) return@launch
             if (_state.value.song?.id != id) return@launch

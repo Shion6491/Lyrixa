@@ -138,6 +138,13 @@ class RushRepository(
                 syllableCheckedIds += result.id
             }
 
+            val artUrl =
+                result.artUrl.ifBlank {
+                    withContext(Dispatchers.IO) {
+                        lyricsProviders.searchArtwork(result.title, result.artist)
+                    } ?: ""
+                }
+
             return Result.Success<Song, SourceError>(
                     Song(
                         id = result.id,
@@ -152,7 +159,7 @@ class RushRepository(
                                     ?: syllableLyrics?.plainLyrics ?: "",
                         album = result.album,
                         sourceUrl = result.url,
-                        artUrl = result.artUrl,
+                        artUrl = artUrl,
                         geniusLyrics = geniusLyrics,
                         syncedLyrics = lrcLibLyrics?.syncedLyrics
                             ?: providerLyrics?.syncedLyrics,
@@ -350,6 +357,17 @@ class RushRepository(
                 return Result.Error(error = lrcResults.error, message = lrcResults.message)
             }
         }
+    }
+
+    override suspend fun ensureArtwork(id: Long, title: String, artist: String): String? {
+        val artUrl =
+            withContext(Dispatchers.IO) { lyricsProviders.searchArtwork(title, artist) }
+                ?: return null
+        runCatching {
+            val entity = localDao.getSongById(id)
+            localDao.updateSong(entity.copy(artUrl = artUrl))
+        }
+        return artUrl
     }
 
     override suspend fun ensureSyllableLyrics(

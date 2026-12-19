@@ -25,6 +25,7 @@ import com.shub39.rush.shared.core.backup.RestoreRepo
 import com.shub39.rush.shared.core.backup.RestoreResult
 import com.shub39.rush.shared.core.backup.RestoreState
 import com.shub39.rush.shared.core.interfaces.ChangelogManager
+import com.shub39.rush.shared.core.interfaces.LyricsPagePreferences
 import com.shub39.rush.shared.core.interfaces.OtherPreferences
 import com.shub39.rush.shared.core.interfaces.SongRepository
 import com.shub39.rush.shared.ui.setting.SettingsPageAction
@@ -61,6 +62,7 @@ class SettingsVM(
     @Provided private val exportRepo: ExportRepo,
     @Provided private val restoreRepo: RestoreRepo,
     @Provided private val changelogManager: ChangelogManager,
+    @Provided private val lyricsPrefs: LyricsPagePreferences,
 ) : ViewModel() {
 
     private var observeFlowsJob: Job? = null
@@ -153,6 +155,10 @@ class SettingsVM(
                 is SettingsPageAction.OnProgressiveBlurChange -> {
                     datastore.updateProgressiveBlur(action.pref)
                 }
+
+                is SettingsPageAction.OnLiquidGlassChange -> {
+                    lyricsPrefs.updateLiquidGlass(action.enabled)
+                }
             }
         }
     }
@@ -228,6 +234,11 @@ class SettingsVM(
                     .onEach { pref ->
                         _state.update { it.copy(theme = it.theme.copy(materialTheme = pref)) }
                     }
+                    .launchIn(this)
+
+                lyricsPrefs
+                    .getLiquidGlassFlow()
+                    .onEach { pref -> _state.update { it.copy(liquidGlass = pref) } }
                     .launchIn(this)
 
                 datastore

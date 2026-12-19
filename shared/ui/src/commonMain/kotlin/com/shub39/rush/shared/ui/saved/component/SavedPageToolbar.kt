@@ -19,7 +19,9 @@ package com.shub39.rush.shared.ui.saved.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledTonalIconToggleButton
@@ -56,7 +58,13 @@ fun SavedPageToolbar(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier =
+            modifier
+                .animateContentSize()
+                .then(
+                    if (state.nowPlaying != null) Modifier.fillMaxWidth()
+                    else Modifier.wrapContentWidth()
+                ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -67,8 +75,6 @@ fun SavedPageToolbar(
                 onClick = onNavigateToLyrics,
                 modifier = Modifier.weight(1f),
             )
-        } else {
-            Spacer(modifier = Modifier.weight(1f))
         }
 
         RushModeToggle(

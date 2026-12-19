@@ -46,7 +46,13 @@ import rush.shared.ui.generated.resources.Res
 import rush.shared.ui.generated.resources.delete
 
 @Composable
-fun SongCard(song: Song, onClick: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+fun SongCard(
+    song: Song,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    liquidGlass: Boolean = false,
+) {
     Card(
         modifier =
             modifier
@@ -60,10 +66,17 @@ fun SongCard(song: Song, onClick: () -> Unit, onDelete: () -> Unit, modifier: Mo
         colors =
             CardDefaults.cardColors(
                 containerColor =
-                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+                        alpha = if (liquidGlass) 0.42f else 0.72f
+                    )
             ),
         border =
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+            BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(
+                    alpha = if (liquidGlass) 0.85f else 0.55f
+                ),
+            ),
     ) {
         ListItem(
             colors =

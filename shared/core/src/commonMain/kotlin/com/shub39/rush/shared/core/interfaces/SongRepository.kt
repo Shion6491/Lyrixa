@@ -46,6 +46,9 @@ interface SongRepository {
         album: String?,
     ): Boolean = false
 
+    /** Finds and stores cover art for a saved song that has none. */
+    suspend fun ensureArtwork(id: Long, title: String, artist: String): String? = null
+
     /** Spotify Canvas video URL for the song, or null when unavailable. */
     suspend fun getSpotifyCanvas(title: String, artist: String, album: String?): String? = null
 

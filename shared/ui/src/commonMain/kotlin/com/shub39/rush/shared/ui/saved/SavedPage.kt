@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -217,7 +218,7 @@ private fun WideSavedPage(
     val sidebarWidth = LocalWindowSizeClass.current.getSidebarWidth()
     val backdrop = rememberLayerBackdrop()
 
-    Scaffold(modifier = Modifier.layerBackdrop(backdrop)) { paddingValues ->
+    Scaffold { paddingValues ->
         Row(modifier = Modifier.fillMaxSize()) {
             SavedPageSidebar(
                 state = state,
@@ -230,15 +231,17 @@ private fun WideSavedPage(
             )
 
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                SavedSongsPane(
+                Box(modifier = Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                    SavedSongsPane(
                     state = state,
                     contentPadding = paddingValues,
                     extraPadding = LazierDefaults.pagePadding(),
                     blur = LazierBlur.None,
                     onAction = onAction,
-                    onNavigateToLyrics = onNavigateToLyrics,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                        onNavigateToLyrics = onNavigateToLyrics,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
 
                 Row(
                     modifier =
@@ -294,9 +297,7 @@ private fun CompactSavedPage(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            modifier =
-                Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .layerBackdrop(backdrop),
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             containerColor = MaterialTheme.colorScheme.surface,
             topBar = {
                 ExpressiveTopBar(
@@ -330,7 +331,22 @@ private fun CompactSavedPage(
                         Row(
                             modifier =
                                 Modifier.fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .conditional(state.liquidGlass) {
+                                        drawBackdrop(
+                                            backdrop = backdrop,
+                                            shape = { RoundedCornerShape(50) },
+                                            effects = {
+                                                vibrancy()
+                                                blur(2.dp.toPx())
+                                                lens(16.dp.toPx(), 32.dp.toPx())
+                                            },
+                                            onDrawSurface = {
+                                                drawRect(Color.White.copy(alpha = 0.15f))
+                                            },
+                                        )
+                                    }
+                                    .padding(horizontal = 4.dp, vertical = 4.dp),
                             horizontalArrangement =
                                 Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                         ) {
@@ -354,16 +370,18 @@ private fun CompactSavedPage(
                 )
             },
         ) { paddingValues ->
-            SavedSongsPane(
+            Box(modifier = Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                SavedSongsPane(
                 state = state,
                 contentPadding = paddingValues,
                 extraPadding = LazierDefaults.pagePadding(),
                 blur = LazierBlur.Top,
                 onAction = onAction,
                 onNavigateToLyrics = onNavigateToLyrics,
-                modifier = Modifier.fillMaxSize(),
-                onShowBottomBarChange = { showBottomBar = it },
-            )
+                    modifier = Modifier.fillMaxSize(),
+                    onShowBottomBarChange = { showBottomBar = it },
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -381,8 +399,13 @@ private fun CompactSavedPage(
                 ),
         ) {
             Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+              Box(
                 modifier =
                     Modifier.platformNavigationBarsPadding()
+                        .animateContentSize()
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                         .conditional(state.liquidGlass) {
                                                     drawBackdrop(
@@ -407,6 +430,7 @@ private fun CompactSavedPage(
                     state = state,
                     onNavigateToLyrics = onNavigateToLyrics,
                 )
+              }
             }
         }
     }
@@ -456,6 +480,7 @@ private fun SavedSongsPane(
                 items(items = songs, key = { it.id }) { song ->
                     SongCard(
                         song = song,
+                        liquidGlass = state.liquidGlass,
                         onDelete = { onAction(SavedPageAction.OnDeleteSong(song)) },
                         onClick = {
                             onAction(SavedPageAction.ChangeCurrentSong(song.id))
