@@ -82,9 +82,9 @@ internal const val PROVIDER_USER_AGENT =
 
 internal fun providerHttpClient(): HttpClient = HttpClient {
     install(HttpTimeout) {
-        socketTimeoutMillis = 8_000
-        requestTimeoutMillis = 8_000
-        connectTimeoutMillis = 8_000
+        socketTimeoutMillis = 5_000
+        requestTimeoutMillis = 5_000
+        connectTimeoutMillis = 5_000
     }
     expectSuccess = false
 }
@@ -781,14 +781,15 @@ class LyricsProviders(
         artist: String,
         album: String?,
         preferred: Sources? = null,
-    ): ProviderLyrics? {
-        var plainFallback: ProviderLyrics? = null
-        for (provider in orderedChain(preferred)) {
-            val result = provider.fetch(title, artist, album) ?: continue
-            if (result.ttmlLyrics != null || result.syncedLyrics != null) return result
-            if (plainFallback == null && result.plainLyrics.isNotBlank()) plainFallback = result
-        }
-        return plainFallback
+    ): ProviderLyrics? = coroutineScope {
+        // Parallel: sequentially walking up to ten providers could take
+        // tens of seconds when several of them time out.
+        val results =
+            orderedChain(preferred)
+                .map { provider -> async { provider.fetch(title, artist, album) } }
+                .map { it.await() }
+        results.firstOrNull { it?.ttmlLyrics != null || it?.syncedLyrics != null }
+            ?: results.firstOrNull { it != null && it.plainLyrics.isNotBlank() }
     }
 
     /**
@@ -851,6 +852,9 @@ class LyricsProviders(
         artist: String,
         album: String?,
         preferred: Sources? = null,
-    ): List<ProviderLyrics> =
-        orderedChain(preferred).mapNotNull { it.fetch(title, artist, album) }
+    ): List<ProviderLyrics> = coroutineScope {
+        orderedChain(preferred)
+            .map { provider -> async { provider.fetch(title, artist, album) } }
+            .mapNotNull { it.await() }
+    }
 }
