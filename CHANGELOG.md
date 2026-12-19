@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0
+## 1.0.0 (2026-12-19)
 - Lyrixa: first release of the Rush fork
 - Lyrics from many providers with automatic fallback and preferred-provider setting
 - Syllable-synced lyrics preferred automatically
