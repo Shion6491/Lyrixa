@@ -176,13 +176,13 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
 
     override suspend fun updateCanvasWifiOnly(enabled: Boolean) {
         dataStore.edit { it[canvasWifiOnly] = enabled }
+    }
 
     override fun getLiquidGlassFlow(): Flow<Boolean> =
         dataStore.data.map { it[liquidGlass] ?: true }
 
     override suspend fun updateLiquidGlass(enabled: Boolean) {
         dataStore.edit { it[liquidGlass] = enabled }
-    }
     }
 
     override fun getFullScreenFlow(): Flow<Boolean> =
