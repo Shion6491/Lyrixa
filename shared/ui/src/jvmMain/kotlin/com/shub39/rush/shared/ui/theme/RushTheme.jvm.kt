@@ -56,7 +56,7 @@ actual fun RushTheme(theme: Theme, content: @Composable (() -> Unit)) {
                 },
         ) {
             MaterialTheme(
-                colorScheme = MaterialTheme.colorScheme.lyrixa(isDark, theme.seedColor),
+                colorScheme = MaterialTheme.colorScheme.lyrixa(isDark, theme.seedColor, theme.uiStyle),
                 typography = MaterialTheme.typography,
                 content = content,
             )

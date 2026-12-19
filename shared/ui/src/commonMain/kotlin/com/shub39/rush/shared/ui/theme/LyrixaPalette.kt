@@ -25,11 +25,67 @@ import androidx.compose.ui.graphics.Color
  * Applied on top of the generated scheme so light/dark mode, AMOLED and font choices keep
  * working, while the surfaces and accents always read as Lyrixa.
  */
-fun ColorScheme.lyrixa(isDark: Boolean, seedColor: Int = 0xFFFFFF): ColorScheme {
+fun ColorScheme.lyrixa(
+    isDark: Boolean,
+    seedColor: Int = 0xFFFFFF,
+    uiStyle: com.shub39.rush.shared.core.enums.UiStyle =
+        com.shub39.rush.shared.core.enums.UiStyle.MATERIAL,
+): ColorScheme {
     // A chosen seed color drives the accents through the generated scheme;
     // the default white seed keeps Lyrixa's cyan/violet identity. Surfaces
     // always stay deep navy / silver.
     val useSeed = seedColor != 0xFFFFFF && seedColor != 0xFF000000.toInt()
+    if (uiStyle == com.shub39.rush.shared.core.enums.UiStyle.IOS) {
+        return if (isDark) {
+            copy(
+                primary = Color(0xFF0A84FF),
+                onPrimary = Color.White,
+                primaryContainer = Color(0xFF0A84FF),
+                onPrimaryContainer = Color.White,
+                secondary = Color(0xFF64D2FF),
+                tertiary = Color(0xFFBF5AF2),
+                background = Color.Black,
+                onBackground = Color.White,
+                surface = Color.Black,
+                onSurface = Color.White,
+                surfaceVariant = Color(0xFF1C1C1E),
+                onSurfaceVariant = Color(0xFF98989F),
+                outline = Color(0xFF38383A),
+                outlineVariant = Color(0xFF38383A),
+                surfaceDim = Color.Black,
+                surfaceBright = Color(0xFF2C2C2E),
+                surfaceContainerLowest = Color.Black,
+                surfaceContainerLow = Color(0xFF1C1C1E),
+                surfaceContainer = Color(0xFF1C1C1E),
+                surfaceContainerHigh = Color(0xFF2C2C2E),
+                surfaceContainerHighest = Color(0xFF3A3A3C),
+            )
+        } else {
+            copy(
+                primary = Color(0xFF007AFF),
+                onPrimary = Color.White,
+                primaryContainer = Color(0xFFDCEEFF),
+                onPrimaryContainer = Color(0xFF003E7E),
+                secondary = Color(0xFF32ADE6),
+                tertiary = Color(0xFFAF52DE),
+                background = Color(0xFFF2F2F7),
+                onBackground = Color.Black,
+                surface = Color(0xFFF2F2F7),
+                onSurface = Color.Black,
+                surfaceVariant = Color(0xFFE5E5EA),
+                onSurfaceVariant = Color(0xFF8E8E93),
+                outline = Color(0xFFC6C6C8),
+                outlineVariant = Color(0xFFD1D1D6),
+                surfaceDim = Color(0xFFE5E5EA),
+                surfaceBright = Color.White,
+                surfaceContainerLowest = Color.White,
+                surfaceContainerLow = Color.White,
+                surfaceContainer = Color.White,
+                surfaceContainerHigh = Color.White,
+                surfaceContainerHighest = Color(0xFFE5E5EA),
+            )
+        }
+    }
     return if (isDark) {
         copy(
             primary = if (useSeed) primary else Color(0xFF67E8F9),

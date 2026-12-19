@@ -65,7 +65,7 @@ actual fun RushTheme(theme: Theme, content: @Composable (() -> Unit)) {
         com.shub39.rush.shared.ui.LocalUiStyle provides theme.uiStyle,
     ) {
         MaterialExpressiveTheme(
-            colorScheme = colorScheme.lyrixa(isDark, theme.seedColor),
+            colorScheme = colorScheme.lyrixa(isDark, theme.seedColor, theme.uiStyle),
             motionScheme = MotionScheme.expressive(),
             typography =
                 if (theme.font == com.shub39.rush.shared.core.enums.Fonts.CUSTOM) {

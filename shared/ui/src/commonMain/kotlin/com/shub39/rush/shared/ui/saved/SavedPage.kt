@@ -57,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -217,7 +218,9 @@ private fun WideSavedPage(
 ) {
     val sidebarWidth = LocalWindowSizeClass.current.getSidebarWidth()
     val backdrop = rememberLayerBackdrop()
-    val glassTint = MaterialTheme.colorScheme.surfaceContainerHigh
+    val glassTint =
+        if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.White
+        else MaterialTheme.colorScheme.surfaceContainerHigh
 
     Scaffold { paddingValues ->
         Row(modifier = Modifier.fillMaxSize()) {
@@ -295,7 +298,9 @@ private fun CompactSavedPage(
     var showBottomBar by remember { mutableStateOf(true) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val backdrop = rememberLayerBackdrop()
-    val glassTint = MaterialTheme.colorScheme.surfaceContainerHigh
+    val glassTint =
+        if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.White
+        else MaterialTheme.colorScheme.surfaceContainerHigh
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(

@@ -358,8 +358,8 @@ fun LookAndFeelPage(
                                         )
                                     },
                                     valueToShow = "${(state.liquidGlassAlpha * 100).toInt()}%",
-                                    steps = 23,
-                                    valueRange = 0f..0.6f,
+                                    steps = 39,
+                                    valueRange = 0f..1f,
                                 )
                             }
                         }

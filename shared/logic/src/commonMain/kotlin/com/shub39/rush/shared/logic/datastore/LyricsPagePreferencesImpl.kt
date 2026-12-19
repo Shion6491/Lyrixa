@@ -194,10 +194,10 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
     }
 
     override fun getLiquidGlassAlphaFlow(): Flow<Float> =
-        dataStore.data.map { (it[liquidGlassAlpha] ?: 0.15f).coerceIn(0f, 0.6f) }
+        dataStore.data.map { (it[liquidGlassAlpha] ?: 0.35f).coerceIn(0f, 1f) }
 
     override suspend fun updateLiquidGlassAlpha(alpha: Float) {
-        dataStore.edit { it[liquidGlassAlpha] = alpha.coerceIn(0f, 0.6f) }
+        dataStore.edit { it[liquidGlassAlpha] = alpha.coerceIn(0f, 1f) }
     }
 
     override fun getEnabledProvidersFlow(): Flow<Set<Sources>> =
