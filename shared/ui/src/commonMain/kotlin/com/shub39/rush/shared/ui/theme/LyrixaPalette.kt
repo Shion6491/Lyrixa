@@ -35,6 +35,106 @@ fun ColorScheme.lyrixa(
     // the default white seed keeps Lyrixa's cyan/violet identity. Surfaces
     // always stay deep navy / silver.
     val useSeed = seedColor != 0xFFFFFF && seedColor != 0xFF000000.toInt()
+
+    when (uiStyle) {
+        com.shub39.rush.shared.core.enums.UiStyle.HYPEROS ->
+            return if (isDark) {
+                copy(
+                    primary = Color(0xFF0B84FF), onPrimary = Color.White,
+                    primaryContainer = Color(0xFF123A5E), onPrimaryContainer = Color(0xFFD6EBFF),
+                    secondary = Color(0xFF5AC8FA), tertiary = Color(0xFFBF5AF2),
+                    background = Color.Black, onBackground = Color.White,
+                    surface = Color.Black, onSurface = Color.White,
+                    surfaceVariant = Color(0xFF1C1C1E), onSurfaceVariant = Color(0xFF98989F),
+                    outline = Color(0xFF38383A), outlineVariant = Color(0xFF2C2C2E),
+                    surfaceContainerLowest = Color.Black,
+                    surfaceContainerLow = Color(0xFF141416),
+                    surfaceContainer = Color(0xFF1C1C1E),
+                    surfaceContainerHigh = Color(0xFF242426),
+                    surfaceContainerHighest = Color(0xFF2C2C2E),
+                )
+            } else {
+                copy(
+                    primary = Color(0xFF0B84FF), onPrimary = Color.White,
+                    primaryContainer = Color(0xFFD6EBFF), onPrimaryContainer = Color(0xFF003A6E),
+                    secondary = Color(0xFF5AC8FA), tertiary = Color(0xFFAF52DE),
+                    background = Color(0xFFF7F7F7), onBackground = Color.Black,
+                    surface = Color(0xFFF7F7F7), onSurface = Color.Black,
+                    surfaceVariant = Color(0xFFEEEEEE), onSurfaceVariant = Color(0xFF8A8A8E),
+                    outline = Color(0xFFD8D8D8), outlineVariant = Color(0xFFE6E6E6),
+                    surfaceContainerLowest = Color.White,
+                    surfaceContainerLow = Color.White,
+                    surfaceContainer = Color.White,
+                    surfaceContainerHigh = Color.White,
+                    surfaceContainerHighest = Color(0xFFEEEEEE),
+                )
+            }
+        com.shub39.rush.shared.core.enums.UiStyle.ACOUSTIC ->
+            return if (isDark) {
+                copy(
+                    primary = Color(0xFFD9A441), onPrimary = Color(0xFF2A1D05),
+                    primaryContainer = Color(0xFF4A3510), onPrimaryContainer = Color(0xFFF6E3BC),
+                    secondary = Color(0xFFC8A87A), tertiary = Color(0xFFA67C52),
+                    background = Color(0xFF171208), onBackground = Color(0xFFF3E9D7),
+                    surface = Color(0xFF171208), onSurface = Color(0xFFF3E9D7),
+                    surfaceVariant = Color(0xFF2A2013), onSurfaceVariant = Color(0xFFC9B696),
+                    outline = Color(0xFF6B5738), outlineVariant = Color(0xFF3A2E1B),
+                    surfaceContainerLowest = Color(0xFF100C05),
+                    surfaceContainerLow = Color(0xFF1F180D),
+                    surfaceContainer = Color(0xFF271E11),
+                    surfaceContainerHigh = Color(0xFF322713),
+                    surfaceContainerHighest = Color(0xFF3D3018),
+                )
+            } else {
+                copy(
+                    primary = Color(0xFFB07D2B), onPrimary = Color.White,
+                    primaryContainer = Color(0xFFF3E2C2), onPrimaryContainer = Color(0xFF4A3205),
+                    secondary = Color(0xFFA98A5F), tertiary = Color(0xFF8A6D3B),
+                    background = Color(0xFFF7F1E6), onBackground = Color(0xFF2B2113),
+                    surface = Color(0xFFF7F1E6), onSurface = Color(0xFF2B2113),
+                    surfaceVariant = Color(0xFFEFE3CF), onSurfaceVariant = Color(0xFF7A6A52),
+                    outline = Color(0xFFC9B696), outlineVariant = Color(0xFFE3D5BC),
+                    surfaceContainerLowest = Color(0xFFFFFBF2),
+                    surfaceContainerLow = Color(0xFFFFF8EC),
+                    surfaceContainer = Color(0xFFFFF6E8),
+                    surfaceContainerHigh = Color(0xFFF9EEDC),
+                    surfaceContainerHighest = Color(0xFFF3E5CC),
+                )
+            }
+        com.shub39.rush.shared.core.enums.UiStyle.MONOLITH ->
+            return if (isDark) {
+                copy(
+                    primary = Color(0xFFFF2A2A), onPrimary = Color.White,
+                    primaryContainer = Color(0xFF5E0A0A), onPrimaryContainer = Color(0xFFFFD9D9),
+                    secondary = Color(0xFF9A9A9A), tertiary = Color(0xFF6E6E6E),
+                    background = Color(0xFF0A0A0A), onBackground = Color(0xFFF2F2F2),
+                    surface = Color(0xFF0A0A0A), onSurface = Color(0xFFF2F2F2),
+                    surfaceVariant = Color(0xFF1E1E1E), onSurfaceVariant = Color(0xFFA8A8A8),
+                    outline = Color(0xFF4A4A4A), outlineVariant = Color(0xFF2E2E2E),
+                    surfaceContainerLowest = Color.Black,
+                    surfaceContainerLow = Color(0xFF141414),
+                    surfaceContainer = Color(0xFF1A1A1A),
+                    surfaceContainerHigh = Color(0xFF222222),
+                    surfaceContainerHighest = Color(0xFF2C2C2C),
+                )
+            } else {
+                copy(
+                    primary = Color(0xFFE60012), onPrimary = Color.White,
+                    primaryContainer = Color(0xFFFFD9DB), onPrimaryContainer = Color(0xFF5E0006),
+                    secondary = Color(0xFF8A8A8A), tertiary = Color(0xFF5A5A5A),
+                    background = Color(0xFFF4F4F4), onBackground = Color(0xFF111111),
+                    surface = Color(0xFFF4F4F4), onSurface = Color(0xFF111111),
+                    surfaceVariant = Color(0xFFE8E8E8), onSurfaceVariant = Color(0xFF666666),
+                    outline = Color(0xFFBDBDBD), outlineVariant = Color(0xFFD8D8D8),
+                    surfaceContainerLowest = Color.White,
+                    surfaceContainerLow = Color.White,
+                    surfaceContainer = Color.White,
+                    surfaceContainerHigh = Color.White,
+                    surfaceContainerHighest = Color(0xFFE8E8E8),
+                )
+            }
+        else -> Unit
+    }
     if (uiStyle == com.shub39.rush.shared.core.enums.UiStyle.IOS) {
         return if (isDark) {
             copy(

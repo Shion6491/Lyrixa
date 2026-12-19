@@ -35,16 +35,25 @@ fun ExpressiveSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val ios = LocalUiStyle.current == UiStyle.IOS
+    val uiStyle = LocalUiStyle.current
+    val ios = uiStyle == UiStyle.IOS
+    val accent =
+        when (uiStyle) {
+            UiStyle.IOS -> Color(0xFF34C759)
+            UiStyle.HYPEROS -> Color(0xFF0B84FF)
+            UiStyle.ACOUSTIC -> Color(0xFFB07D2B)
+            UiStyle.MONOLITH -> Color(0xFFE60012)
+            UiStyle.MATERIAL -> null
+        }
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         enabled = enabled,
         colors =
-            if (ios)
+            if (accent != null)
                 SwitchDefaults.colors(
-                    checkedTrackColor = Color(0xFF34C759),
+                    checkedTrackColor = accent,
                     checkedThumbColor = Color.White,
                     checkedBorderColor = Color.Transparent,
                     uncheckedTrackColor = Color(0xFFE9E9EA),
@@ -53,7 +62,7 @@ fun ExpressiveSwitch(
                 )
             else SwitchDefaults.colors(),
         thumbContent =
-            if (ios) null
+            if (accent != null) null
             else {
                 {
                     Icon(

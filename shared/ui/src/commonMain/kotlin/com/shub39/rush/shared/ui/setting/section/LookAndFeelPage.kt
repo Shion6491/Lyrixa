@@ -20,6 +20,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -311,20 +313,187 @@ fun LookAndFeelPage(
                             modifier = Modifier.clip(middleItemShape()),
                         )
 
-                        ListItemCard(shape = middleItemShape()) {
-                            ListSelect(
-                                title = stringResource(Res.string.ui_style),
-                                options =
-                                    listOf(
-                                        com.shub39.rush.shared.core.enums.UiStyle.MATERIAL,
-                                        com.shub39.rush.shared.core.enums.UiStyle.IOS,
-                                    ),
-                                selected = state.theme.uiStyle,
-                                onSelectedChange = {
-                                    onAction(SettingsPageAction.OnUiStyleChange(it))
-                                },
-                                labelProvider = { Text(text = it.displayName, maxLines = 1) },
+                        Text(
+                            text = stringResource(Res.string.ui_style),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 8.dp, top = 8.dp),
+                        )
+                        val themeStyles =
+                            listOf(
+                                Triple(
+                                    com.shub39.rush.shared.core.enums.UiStyle.MATERIAL,
+                                    androidx.compose.ui.graphics.Color(0xFF2E7CF6),
+                                    androidx.compose.ui.graphics.Color(0xFFB8A6B8),
+                                ),
+                                Triple(
+                                    com.shub39.rush.shared.core.enums.UiStyle.HYPEROS,
+                                    androidx.compose.ui.graphics.Color(0xFF0B84FF),
+                                    androidx.compose.ui.graphics.Color(0xFFBFDCFF),
+                                ),
+                                Triple(
+                                    com.shub39.rush.shared.core.enums.UiStyle.ACOUSTIC,
+                                    androidx.compose.ui.graphics.Color(0xFFB07D2B),
+                                    androidx.compose.ui.graphics.Color(0xFFF3E2C2),
+                                ),
+                                Triple(
+                                    com.shub39.rush.shared.core.enums.UiStyle.MONOLITH,
+                                    androidx.compose.ui.graphics.Color(0xFFE60012),
+                                    androidx.compose.ui.graphics.Color(0xFF9A9A9A),
+                                ),
+                                Triple(
+                                    com.shub39.rush.shared.core.enums.UiStyle.IOS,
+                                    androidx.compose.ui.graphics.Color(0xFF34C759),
+                                    androidx.compose.ui.graphics.Color(0xFFD1D1D6),
+                                ),
                             )
+                        themeStyles.chunked(2).forEach { rowStyles ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                rowStyles.forEach { (style, primary, secondary) ->
+                                    val selected = state.theme.uiStyle == style
+                                    Column(
+                                        modifier =
+                                            Modifier.weight(1f)
+                                                .clip(
+                                                    androidx.compose.foundation.shape
+                                                        .RoundedCornerShape(24.dp)
+                                                )
+                                                .background(
+                                                    if (selected) primary.copy(alpha = 0.18f)
+                                                    else
+                                                        MaterialTheme.colorScheme
+                                                            .surfaceContainer
+                                                )
+                                                .border(
+                                                    width = if (selected) 2.dp else 0.dp,
+                                                    color =
+                                                        if (selected) primary
+                                                        else
+                                                            androidx.compose.ui.graphics.Color
+                                                                .Transparent,
+                                                    shape =
+                                                        androidx.compose.foundation.shape
+                                                            .RoundedCornerShape(24.dp),
+                                                )
+                                                .clickable {
+                                                    onAction(
+                                                        SettingsPageAction.OnUiStyleChange(style)
+                                                    )
+                                                }
+                                                .padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Column(
+                                            modifier =
+                                                Modifier.fillMaxWidth()
+                                                    .clip(
+                                                        androidx.compose.foundation.shape
+                                                            .RoundedCornerShape(16.dp)
+                                                    )
+                                                    .background(
+                                                        MaterialTheme.colorScheme.surface
+                                                    )
+                                                    .padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement =
+                                                    Arrangement.SpaceBetween,
+                                            ) {
+                                                Box(
+                                                    modifier =
+                                                        Modifier.size(width = 44.dp, height = 8.dp)
+                                                            .clip(
+                                                                androidx.compose.foundation.shape
+                                                                    .RoundedCornerShape(4.dp)
+                                                            )
+                                                            .background(
+                                                                MaterialTheme.colorScheme.onSurface
+                                                            )
+                                                )
+                                                Box(
+                                                    modifier =
+                                                        Modifier.size(10.dp)
+                                                            .clip(
+                                                                androidx.compose.foundation.shape
+                                                                    .CircleShape
+                                                            )
+                                                            .background(primary)
+                                                )
+                                            }
+                                            Row(
+                                                horizontalArrangement =
+                                                    Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                Box(
+                                                    modifier =
+                                                        Modifier.weight(1f)
+                                                            .height(18.dp)
+                                                            .clip(
+                                                                androidx.compose.foundation.shape
+                                                                    .RoundedCornerShape(9.dp)
+                                                            )
+                                                            .background(primary)
+                                                )
+                                                Box(
+                                                    modifier =
+                                                        Modifier.weight(1f)
+                                                            .height(18.dp)
+                                                            .clip(
+                                                                androidx.compose.foundation.shape
+                                                                    .RoundedCornerShape(9.dp)
+                                                            )
+                                                            .background(secondary)
+                                                )
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment =
+                                                androidx.compose.ui.Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = style.displayName,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color =
+                                                    if (selected) primary
+                                                    else MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            if (selected) {
+                                                Box(
+                                                    modifier =
+                                                        Modifier.size(24.dp)
+                                                            .clip(
+                                                                androidx.compose.foundation.shape
+                                                                    .CircleShape
+                                                            )
+                                                            .background(primary),
+                                                    contentAlignment =
+                                                        androidx.compose.ui.Alignment.Center,
+                                                ) {
+                                                    Text(
+                                                        text = "✓",
+                                                        color =
+                                                            androidx.compose.ui.graphics.Color
+                                                                .White,
+                                                        style =
+                                                            MaterialTheme.typography.labelMedium,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if (rowStyles.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
                         }
 
                         ListItem(
@@ -346,23 +515,6 @@ fun LookAndFeelPage(
                             colors = listItemColors(),
                             modifier = Modifier.clip(middleItemShape()),
                         )
-
-                        if (state.liquidGlass) {
-                            ListItemCard(shape = middleItemShape()) {
-                                SettingSlider(
-                                    title = stringResource(Res.string.liquid_glass_opacity),
-                                    value = state.liquidGlassAlpha,
-                                    onValueChange = {
-                                        onAction(
-                                            SettingsPageAction.OnLiquidGlassAlphaChange(it)
-                                        )
-                                    },
-                                    valueToShow = "${(state.liquidGlassAlpha * 100).toInt()}%",
-                                    steps = 39,
-                                    valueRange = 0f..1f,
-                                )
-                            }
-                        }
 
                         if (!state.theme.materialTheme) {
                             // amoled switch

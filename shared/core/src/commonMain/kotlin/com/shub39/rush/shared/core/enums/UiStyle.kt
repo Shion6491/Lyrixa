@@ -18,6 +18,9 @@ package com.shub39.rush.shared.core.enums
 
 /** Overall UI style, chosen in Settings. Liquid Glass is a separate toggle. */
 enum class UiStyle(val displayName: String) {
-    MATERIAL("Material"),
+    MATERIAL("Material Expressive"),
+    HYPEROS("HyperOS"),
+    ACOUSTIC("Acoustic Studio"),
+    MONOLITH("Monolith"),
     IOS("iOS"),
 }
