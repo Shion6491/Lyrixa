@@ -41,7 +41,7 @@ object TTMLParser {
     private fun synthesizeWords(text: String, start: Double, end: Double): List<ParsedWord> {
         if (end <= start || text.isBlank()) return emptyList()
         val tokens =
-            if (text.contains(' ')) text.split(Regex("\s+")).filter { it.isNotEmpty() }
+            if (text.contains(' ')) text.split(Regex("""\s+""")).filter { it.isNotEmpty() }
             else text.map { it.toString() }.filter { it.isNotBlank() }
         if (tokens.isEmpty()) return emptyList()
         val totalWeight = tokens.sumOf { it.length.coerceAtLeast(1) }.toDouble()
