@@ -149,6 +149,7 @@ dependencies {
     implementation(libs.jetbrains.navigation3.adaptive)
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.media)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.jetbrains.navigation3.ui)
     implementation(libs.kotlinx.serialization.json)
