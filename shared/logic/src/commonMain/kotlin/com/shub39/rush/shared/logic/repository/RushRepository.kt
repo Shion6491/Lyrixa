@@ -301,7 +301,7 @@ class RushRepository(
             val saved = runCatching { localDao.getSongById(id) }.getOrNull()
             val plain = saved?.lyrics?.takeIf { it.isNotBlank() }
             return if (plain != null) Result.Success(plain)
-            else Result.Error(SourceError.Data.NOT_FOUND)
+            else Result.Error(SourceError.Data.NO_RESULTS)
         }
 
         val geniusLyrics = withContext(Dispatchers.IO) { geniusApi.getGeniusLyrics(id) }
