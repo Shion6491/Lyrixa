@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.2
+- Correct Lyrics is now a provider list: each source shows SYNC badge, found/not-found status and active state; tap a found source to view and apply its candidates
+
 ## 1.0.1
 - Remove the Lyrixa Pro item from Settings
 - Fix the Genius lyrics tab failing on every song in FOSS builds: it now falls back to the plain lyrics from the other providers
