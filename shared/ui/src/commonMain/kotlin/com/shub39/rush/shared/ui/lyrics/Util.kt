@@ -185,12 +185,8 @@ fun getCardColors(state: LyricsPageState): Pair<Color, Color> {
         )
     val cardContent by
         animateColorAsState(
-            targetValue =
-                when (state.cardColors) {
-                    MUTED -> Color(state.extractedColors.cardContentMuted)
-                    CUSTOM -> Color(state.mCardContent)
-                    VIBRANT -> Color(state.extractedColors.cardContentDominant)
-                },
+            // Lyrics text is always white, regardless of extracted colors.
+            targetValue = Color.White,
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "cardContent",
         )

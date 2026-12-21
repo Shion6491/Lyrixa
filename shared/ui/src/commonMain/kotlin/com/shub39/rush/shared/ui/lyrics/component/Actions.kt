@@ -21,12 +21,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import com.shub39.rush.shared.core.dataclasses.SongUi
@@ -63,8 +71,40 @@ fun Actions(
     val clipboardManager = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
 
-    IconButton(onClick = onEdit, enabled = !isCustomisationsOpened) {
-        Icon(painter = painterResource(Res.drawable.palette), contentDescription = "Open Palette")
+    var menuExpanded by remember { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
+    IconButton(onClick = { menuExpanded = true }) {
+        Icon(painter = painterResource(Res.drawable.more_vert), contentDescription = "More")
+    }
+    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+        DropdownMenuItem(
+            text = { Text("Customize") },
+            leadingIcon = {
+                Icon(painter = painterResource(Res.drawable.palette), contentDescription = null)
+            },
+            enabled = !isCustomisationsOpened,
+            onClick = {
+                menuExpanded = false
+                onEdit()
+            },
+        )
+        DropdownMenuItem(
+            text = { Text("Open on YouTube") },
+            leadingIcon = {
+                Icon(painter = painterResource(Res.drawable.search), contentDescription = null)
+            },
+            enabled = state.song != null,
+            onClick = {
+                menuExpanded = false
+                state.song?.let { song ->
+                    val query =
+                        (song.title + " " + song.artists).replace(" ", "+")
+                    uriHandler.openUri(
+                        "https://www.youtube.com/results?search_query=" + query
+                    )
+                }
+            },
+        )
     }
 
     IconButton(

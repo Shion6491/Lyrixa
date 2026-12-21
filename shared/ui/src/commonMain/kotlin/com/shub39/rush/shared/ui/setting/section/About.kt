@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +54,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.dp
+import com.shub39.rush.shared.logic.network.UpdateChecker
 import com.shub39.rush.shared.ui.ContentMaxWidth
+import kotlinx.coroutines.launch
 import com.shub39.rush.shared.ui.component.ExpressiveTopBar
 import com.shub39.rush.shared.ui.component.LazierColumn
 import com.shub39.rush.shared.ui.component.PageFill
@@ -107,6 +110,52 @@ fun About(versionName: String, onNavigateBack: () -> Unit, modifier: Modifier = 
                 contentPadding = padding,
             ) {
                 aboutApp(versionName = versionName, uriHandler = uriHandler)
+                item {
+                    var updateStatus by remember { mutableStateOf<String?>(null) }
+                    var updateUrl by remember { mutableStateOf<String?>(null) }
+                    val scope = rememberCoroutineScope()
+                    ListItem(
+                        colors = listItemColors(),
+                        leadingContent = {
+                            Icon(
+                                painter = painterResource(Res.drawable.search),
+                                contentDescription = null,
+                            )
+                        },
+                        content = { Text(text = "Check for updates") },
+                        supportingContent = {
+                            Text(
+                                text =
+                                    updateStatus
+                                        ?: "Current version " + versionName
+                            )
+                        },
+                        modifier =
+                            Modifier.clip(detachedItemShape()).clickable {
+                                val url = updateUrl
+                                if (url != null) {
+                                    uriHandler.openUri(url)
+                                } else {
+                                    updateStatus = "Checking..."
+                                    scope.launch {
+                                        val info = UpdateChecker.checkLatest()
+                                        when {
+                                            info == null ->
+                                                updateStatus = "Could not check for updates"
+                                            UpdateChecker.isNewer(info.version, versionName) -> {
+                                                updateUrl = info.apkUrl
+                                                updateStatus =
+                                                    "Version " + info.version +
+                                                        " available \u00b7 Tap to download"
+                                            }
+                                            else ->
+                                                updateStatus = "You are up to date"
+                                        }
+                                    }
+                                }
+                            },
+                    )
+                }
                 engagementLinks(uriHandler)
                 item {
                     ListItem(

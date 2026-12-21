@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+- In-app update check in About (GitHub Releases)
+- Lyrics text is always white
+- Three-dot menu on the lyrics page with Customize and Open on YouTube
+
 ## 1.0.2
 - Correct Lyrics is now a provider list: each source shows SYNC badge, found/not-found status and active state; tap a found source to view and apply its candidates
 
