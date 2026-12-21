@@ -157,22 +157,24 @@ class RushRepository(
                     } ?: ""
                 }
 
+            val plainLyrics =
+                if (preferred != null && preferred != Sources.LRCLIB)
+                    providerLyrics?.plainLyrics ?: lrcLibLyrics?.plainLyrics
+                        ?: syllableLyrics?.plainLyrics ?: ""
+                else
+                    lrcLibLyrics?.plainLyrics ?: providerLyrics?.plainLyrics
+                        ?: syllableLyrics?.plainLyrics ?: ""
+
             return Result.Success<Song, SourceError>(
                     Song(
                         id = result.id,
                         title = result.title,
                         artists = result.artist,
-                        lyrics =
-                            if (preferred != null && preferred != Sources.LRCLIB)
-                                providerLyrics?.plainLyrics ?: lrcLibLyrics?.plainLyrics
-                                    ?: syllableLyrics?.plainLyrics ?: ""
-                            else
-                                lrcLibLyrics?.plainLyrics ?: providerLyrics?.plainLyrics
-                                    ?: syllableLyrics?.plainLyrics ?: "",
+                        lyrics = plainLyrics,
                         album = result.album,
                         sourceUrl = result.url,
                         artUrl = artUrl,
-                        geniusLyrics = geniusLyrics,
+                        geniusLyrics = geniusLyrics ?: plainLyrics.ifBlank { null },
                         syncedLyrics = lrcLibLyrics?.syncedLyrics
                             ?: providerLyrics?.syncedLyrics,
                         ttmlLyrics = syllableLyrics?.ttmlLyrics ?: providerLyrics?.ttmlLyrics,
@@ -292,7 +294,15 @@ class RushRepository(
     }
 
     override suspend fun updateGenius(id: Long): Result<String, SourceError> {
-        if (!IS_PRIVATE_TOKEN_AVAILABLE) return Result.Error(SourceError.Network.REQUEST_FAILED)
+        if (!IS_PRIVATE_TOKEN_AVAILABLE) {
+            // FOSS builds have no Genius token, so the Genius tab used to
+            // fail on every song. Fall back to the plain lyrics already
+            // fetched from the other providers instead of erroring.
+            val saved = runCatching { localDao.getSongById(id) }.getOrNull()
+            val plain = saved?.lyrics?.takeIf { it.isNotBlank() }
+            return if (plain != null) Result.Success(plain)
+            else Result.Error(SourceError.Data.NOT_FOUND)
+        }
 
         val geniusLyrics = withContext(Dispatchers.IO) { geniusApi.getGeniusLyrics(id) }
         return when (geniusLyrics) {

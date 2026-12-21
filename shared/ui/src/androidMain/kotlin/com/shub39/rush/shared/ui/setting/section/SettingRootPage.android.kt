@@ -35,26 +35,4 @@ import rush.shared.ui.generated.resources.app_icon
 import rush.shared.ui.generated.resources.arrow_forward_ios
 import rush.shared.ui.generated.resources.rush_pro
 
-actual fun LazyListScope.rushProItem(onShowPaywall: () -> Unit) {
-    item {
-        ListItem(
-            content = { Text(text = stringResource(Res.string.rush_pro)) },
-            colors = listItemColors(),
-            modifier = Modifier.clip(detachedItemShape()).clickable { onShowPaywall() },
-            trailingContent = {
-                Icon(
-                    painter = painterResource(Res.drawable.arrow_forward_ios),
-                    contentDescription = "Rush Pro",
-                )
-            },
-            leadingContent = {
-                Icon(
-                    painter = painterResource(Res.drawable.app_icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(30.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            },
-        )
-    }
-}
+actual fun LazyListScope.rushProItem(onShowPaywall: () -> Unit) {}

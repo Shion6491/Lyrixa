@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+- Remove the Lyrixa Pro item from Settings
+- Fix the Genius lyrics tab failing on every song in FOSS builds: it now falls back to the plain lyrics from the other providers
+
 ## 1.0.0
 - Lyrixa: first release of the Rush fork
 - Lyrics from many providers with automatic fallback and preferred-provider setting
