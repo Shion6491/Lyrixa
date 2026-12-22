@@ -23,8 +23,8 @@ plugins {
 }
 
 val appName = "Lyrixa"
-val appVersionName = "1.0.5"
-val appVersionCode = 10005
+val appVersionName = "1.0.6"
+val appVersionCode = 10006
 
 val gitHash = execute("git", "rev-parse", "HEAD").take(7)
 
@@ -33,7 +33,7 @@ android {
     compileSdk { version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 2 } }
 
     defaultConfig {
-        applicationId = "com.shub39.rush"
+        applicationId = "app.lyrixa"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = appVersionCode

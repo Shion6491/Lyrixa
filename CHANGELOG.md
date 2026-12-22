@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.6
+- New applicationId app.lyrixa (fresh install; back up your library first)
+
 ## 1.0.5
 - Picture-in-picture: leaving the app keeps lyrics in a floating window
 
