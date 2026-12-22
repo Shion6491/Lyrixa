@@ -49,6 +49,21 @@ fun flexFontEmphasis(
         )
     )
 
+/**
+ * Apple-like default: Inter (variable) is the closest freely licensed
+ * match to SF Pro; Apple's own SF fonts cannot be bundled off Apple
+ * platforms.
+ */
+@Composable
+fun appleLikeFont(fontWeight: Int = 400): FontFamily =
+    FontFamily(
+        Font(
+            resource = Res.font.inter,
+            variationSettings =
+                FontVariation.Settings(FontVariation.weight(fontWeight)),
+        )
+    )
+
 @Composable
 fun flexFontRounded(): FontFamily =
     FontFamily(

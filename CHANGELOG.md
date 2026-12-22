@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- Apple-like Inter as the default font, including syllable lyrics
+
 ## 1.1.0
 - Android Auto: current lyric line as title (largest text), next line as subtitle
 

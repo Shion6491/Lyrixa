@@ -73,6 +73,7 @@ import com.shub39.rush.shared.ui.lyrics.PlaybackInfo
 import com.shub39.rush.shared.ui.lyrics.TextPrefs
 import com.shub39.rush.shared.ui.lyrics.calculateLineProgress
 import com.shub39.rush.shared.ui.lyrics.toTransformOrigin
+import com.shub39.rush.shared.ui.theme.appleLikeFont
 import com.shub39.rush.shared.ui.theme.flexFontEmphasis
 import com.shub39.rush.shared.ui.toAlignment
 import com.shub39.rush.shared.ui.toArrangement
@@ -406,14 +407,14 @@ private fun SyllableWord(
             lineHeight = textPrefs.lineHeight.sp,
             textAlign = textPrefs.lyricsAlignment.toTextAlignment(),
         )
-    val font1 = flexFontEmphasis(fontWeight = 300, fontWidth = 100f)
+    val font1 = appleLikeFont(fontWeight = 300)
     val textStyle1 =
         remember(baseTextStyle, expressiveSyllables) {
             if (expressiveSyllables) {
                 baseTextStyle.copy(fontFamily = font1)
             } else baseTextStyle
         }
-    val font2 = flexFontEmphasis(fontWeight = maxWordWeight, fontWidth = maxWordWidth)
+    val font2 = appleLikeFont(fontWeight = maxWordWeight)
     val textStyle2 =
         remember(textStyle1, maxWordWidth, maxWordWeight, expressiveSyllables) {
             if (expressiveSyllables) {
