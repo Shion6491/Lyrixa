@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.8
+- PiP is landscape 16:9 with gradient background and smooth line slide
+
 ## 1.0.7
 - PiP shows lyrics only (previous/current/next line), with on/off toggle in customisation
 - Interlude dots bounce; small cover art beside the title

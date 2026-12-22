@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
             runCatching {
                 enterPictureInPictureMode(
                     PictureInPictureParams.Builder()
-                        .setAspectRatio(Rational(9, 16))
+                        .setAspectRatio(Rational(16, 9))
                         .build()
                 )
             }

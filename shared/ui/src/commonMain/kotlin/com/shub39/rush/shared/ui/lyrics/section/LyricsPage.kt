@@ -23,6 +23,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -924,35 +925,65 @@ private fun PipLyrics(state: LyricsPageState, playbackInfo: PlaybackInfo) {
         }
     val current =
         lines.indexOfLast { it.first <= playbackInfo.position }.coerceAtLeast(0)
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        listOf(current - 1, current, current + 1).forEach { index ->
-            val text = lines.getOrNull(index)?.second.orEmpty()
-            if (text.isNotBlank()) {
-                Text(
-                    text = text,
-                    color =
-                        if (index == current) Color.White
-                        else Color.White.copy(alpha = 0.45f),
-                    style =
-                        if (index == current) MaterialTheme.typography.titleLarge
-                        else MaterialTheme.typography.titleMedium,
-                    fontWeight =
-                        if (index == current)
-                            androidx.compose.ui.text.font.FontWeight.Bold
-                        else null,
-                    modifier = Modifier.padding(vertical = 4.dp),
+    Box(
+        modifier =
+            Modifier.fillMaxSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        colors =
+                            listOf(
+                                Color(0xFF1B2A4A),
+                                Color(0xFF3A2A5A),
+                                Color(0xFF101018),
+                            )
+                    )
                 )
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        AnimatedContent(
+            targetState = current,
+            transitionSpec = {
+                (androidx.compose.animation.slideInVertically { it / 2 } +
+                    fadeIn())
+                    .togetherWith(
+                        androidx.compose.animation.slideOutVertically { -it / 2 } +
+                            fadeOut()
+                    )
+            },
+            label = "pipLyrics",
+        ) { index ->
+            Column(verticalArrangement = Arrangement.Center) {
+                listOf(index - 1, index, index + 1).forEach { i ->
+                    val text = lines.getOrNull(i)?.second.orEmpty()
+                    if (text.isNotBlank()) {
+                        Text(
+                            text = text,
+                            color =
+                                if (i == index) Color.White
+                                else Color.White.copy(alpha = 0.45f),
+                            style =
+                                if (i == index)
+                                    MaterialTheme.typography.titleLarge
+                                else MaterialTheme.typography.titleMedium,
+                            fontWeight =
+                                if (i == index)
+                                    androidx.compose.ui.text.font.FontWeight.Bold
+                                else null,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(vertical = 3.dp),
+                        )
+                    }
+                }
+                if (lines.isEmpty()) {
+                    Text(
+                        text = song?.title ?: "Lyrixa",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
             }
-        }
-        if (lines.isEmpty()) {
-            Text(
-                text = song?.title ?: "Lyrixa",
-                color = Color.White,
-                style = MaterialTheme.typography.titleLarge,
-            )
         }
     }
 }
