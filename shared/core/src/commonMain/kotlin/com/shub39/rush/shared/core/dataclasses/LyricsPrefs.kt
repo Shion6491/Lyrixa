@@ -49,6 +49,7 @@ data class LyricsPrefs(
     val preferredProvider: Sources? = null,
     /** When true, Canvas video only streams on Wi-Fi; mobile data shows cover art. */
     val canvasWifiOnly: Boolean = true,
+    val pipEnabled: Boolean = true,
     val liquidGlass: Boolean = true,
     /** Providers allowed to fetch lyrics; empty means all. */
     val enabledProviders: Set<Sources> = emptySet(),

@@ -373,6 +373,22 @@ fun LazyListScope.lyricsCustomisationSettings(
                     )
                 },
             )
+            ListItem(
+                colors = listItemColors(),
+                modifier = Modifier.clip(middleItemShape()),
+                content = { Text(text = "Picture-in-picture") },
+                supportingContent = {
+                    Text(text = "Keep lyrics in a floating window when leaving the app")
+                },
+                trailingContent = {
+                    ExpressiveSwitch(
+                        checked = state.pipEnabled,
+                        onCheckedChange = {
+                            onAction(LyricsPageAction.OnPipEnabledChange(it))
+                        },
+                    )
+                },
+            )
             ListItemCard(shape = endItemShape()) {
                 ListSelect(
                     title = stringResource(Res.string.preferred_provider),

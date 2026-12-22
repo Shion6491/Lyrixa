@@ -185,6 +185,9 @@ class LyricsVM(
             is LyricsPageAction.OnCanvasWifiOnlyChange ->
                 viewModelScope.launch { lyricsPrefs.updateCanvasWifiOnly(action.enabled) }
 
+            is LyricsPageAction.OnPipEnabledChange ->
+                viewModelScope.launch { lyricsPrefs.updatePipEnabled(action.enabled) }
+
             is LyricsPageAction.OnLiquidGlassChange ->
                 viewModelScope.launch { lyricsPrefs.updateLiquidGlass(action.enabled) }
 

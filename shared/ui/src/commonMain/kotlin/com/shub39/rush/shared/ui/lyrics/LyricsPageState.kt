@@ -140,6 +140,9 @@ data class LyricsPageState(
     val canvasWifiOnly: Boolean
         get() = prefs.canvasWifiOnly
 
+    val pipEnabled: Boolean
+        get() = prefs.pipEnabled
+
     val liquidGlass: Boolean
         get() = prefs.liquidGlass
 }

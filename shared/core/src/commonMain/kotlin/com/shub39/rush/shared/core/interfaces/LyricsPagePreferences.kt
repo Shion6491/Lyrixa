@@ -104,6 +104,10 @@ interface LyricsPagePreferences {
 
     suspend fun updateCanvasWifiOnly(enabled: Boolean)
 
+    fun getPipEnabledFlow(): Flow<Boolean>
+
+    suspend fun updatePipEnabled(enabled: Boolean)
+
     fun getLiquidGlassFlow(): Flow<Boolean>
 
     suspend fun updateLiquidGlass(enabled: Boolean)

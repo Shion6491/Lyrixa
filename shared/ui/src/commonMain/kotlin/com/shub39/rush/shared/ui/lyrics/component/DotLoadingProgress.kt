@@ -55,6 +55,9 @@ fun DotLoadingProgress(
                                 ((currentProgress - (index * 0.15f)) * 1.4f).coerceIn(0f, 1f)
 
                             val scale = lerp(1f, 1.8f, dotProgress)
+                            // Apple Music-style bounce: dots rise and fall in sequence.
+                            translationY =
+                                -kotlin.math.sin(dotProgress * 3.14159f) * 14f
                             scaleX = scale
                             scaleY = scale
                             alpha = lerp(0.3f, 1f, dotProgress)

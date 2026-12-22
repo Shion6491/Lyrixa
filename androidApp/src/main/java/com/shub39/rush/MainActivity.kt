@@ -31,6 +31,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import coil3.ImageLoader
 import com.shub39.rush.app.App
 import com.shub39.rush.shared.ui.LocalWindowSizeClass
+import com.shub39.rush.shared.ui.lyrics.PipMode
 import com.shub39.rush.shared.ui.rushmode.RushAction
 import com.shub39.rush.shared.ui.rushmode.RushController
 import com.skydoves.landscapist.coil3.LocalCoilImageLoader
@@ -47,7 +48,7 @@ class MainActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         // Lyrics stay visible in a floating window when leaving the app.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !isFinishing) {
+        if (PipMode.enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !isFinishing) {
             runCatching {
                 enterPictureInPictureMode(
                     PictureInPictureParams.Builder()
@@ -56,6 +57,14 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: android.content.res.Configuration,
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        PipMode.active = isInPictureInPictureMode
     }
 
     @OptIn(ExperimentalComposeApi::class)

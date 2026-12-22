@@ -108,6 +108,7 @@ import com.shub39.rush.shared.ui.lyrics.ApplyLyricsBackground
 import com.shub39.rush.shared.ui.lyrics.LyricsPageAction
 import com.shub39.rush.shared.ui.lyrics.LyricsPageState
 import com.shub39.rush.shared.ui.lyrics.LyricsState
+import com.shub39.rush.shared.ui.lyrics.PipMode
 import com.shub39.rush.shared.ui.lyrics.PlaybackInfo
 import com.shub39.rush.shared.ui.lyrics.RushOverlayBottomPadding
 import com.shub39.rush.shared.ui.lyrics.SearchState
@@ -165,6 +166,11 @@ fun LyricsPageContent(
     onOpenSearchSheet: () -> Unit,
 ) =
     PageFill(modifier = modifier) {
+        LaunchedEffect(state.pipEnabled) { PipMode.enabled = state.pipEnabled }
+        if (PipMode.active) {
+            PipLyrics(state = state, playbackInfo = playbackInfo)
+            return@PageFill
+        }
         val lazyListState = rememberLazyListState()
         val windowSizeClass = LocalWindowSizeClass.current
         val progressiveBlur = LocalProgressiveBlurEnabled.current
@@ -332,9 +338,10 @@ fun LyricsPageContent(
                                                 // animation would change the space for the lyrics.
                                                 // Hiding it regardless of the scroll position also
                                                 // stops scrolling from changing that space.
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
                                                 if (!state.fitToScreen) {
                                                     AnimatedVisibility(
-                                                        visible = top <= 2 && !state.sync
+                                                        visible = top <= 2
                                                     ) {
                                                         ArtFromUrl(
                                                             imageUrl = lyricsState.song.artUrl!!,
@@ -346,7 +353,7 @@ fun LyricsPageContent(
                                                                         "song_art_${lyricsState.song.title}_${lyricsState.song.artists}",
                                                                         getImageBoundsTransform(),
                                                                     )
-                                                                    .size(96.dp)
+                                                                    .size(56.dp)
                                                                     .aspectRatio(1f)
                                                                     .clip(
                                                                         MaterialTheme.shapes.small
@@ -355,6 +362,7 @@ fun LyricsPageContent(
                                                     }
                                                 }
 
+                                                Column(modifier = Modifier.padding(start = 12.dp)) {
                                                 Text(
                                                     text = lyricsState.song.title,
                                                     style =
@@ -386,6 +394,8 @@ fun LyricsPageContent(
                                                             )
                                                             .basicMarquee(),
                                                 )
+                                                }
+                                                }
 
                                                 // Actions Row
                                                 AnimatedVisibility(visible = controlsVisible) {
@@ -900,4 +910,49 @@ private fun LyricsPagePreview() {
         isCustomisationsOpened = false,
         onOpenSearchSheet = {},
     )
+}
+
+@Composable
+private fun PipLyrics(state: LyricsPageState, playbackInfo: PlaybackInfo) {
+    val song = (state.lyricsState as? LyricsState.Loaded)?.song
+    val lines: List<Pair<Long, String>> =
+        when {
+            song?.ttmlLyrics != null ->
+                song.ttmlLyrics!!.map { (it.startTime * 1000).toLong() to it.text }
+            song?.syncedLyrics != null -> song.syncedLyrics!!.map { it.time to it.text }
+            else -> emptyList()
+        }
+    val current =
+        lines.indexOfLast { it.first <= playbackInfo.position }.coerceAtLeast(0)
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        listOf(current - 1, current, current + 1).forEach { index ->
+            val text = lines.getOrNull(index)?.second.orEmpty()
+            if (text.isNotBlank()) {
+                Text(
+                    text = text,
+                    color =
+                        if (index == current) Color.White
+                        else Color.White.copy(alpha = 0.45f),
+                    style =
+                        if (index == current) MaterialTheme.typography.titleLarge
+                        else MaterialTheme.typography.titleMedium,
+                    fontWeight =
+                        if (index == current)
+                            androidx.compose.ui.text.font.FontWeight.Bold
+                        else null,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
+        }
+        if (lines.isEmpty()) {
+            Text(
+                text = song?.title ?: "Lyrixa",
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
+    }
 }

@@ -94,5 +94,7 @@ sealed interface LyricsPageAction {
 
     data class OnCanvasWifiOnlyChange(val enabled: Boolean) : LyricsPageAction
 
+    data class OnPipEnabledChange(val enabled: Boolean) : LyricsPageAction
+
     data class OnLiquidGlassChange(val enabled: Boolean) : LyricsPageAction
 }

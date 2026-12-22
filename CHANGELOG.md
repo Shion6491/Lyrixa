@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7
+- PiP shows lyrics only (previous/current/next line), with on/off toggle in customisation
+- Interlude dots bounce; small cover art beside the title
+
 ## 1.0.6
 - New applicationId app.lyrixa (fresh install; back up your library first)
 
