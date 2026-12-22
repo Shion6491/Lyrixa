@@ -113,6 +113,7 @@ fun About(versionName: String, onNavigateBack: () -> Unit, modifier: Modifier = 
                 item {
                     var updateStatus by remember { mutableStateOf<String?>(null) }
                     var updateUrl by remember { mutableStateOf<String?>(null) }
+                    var checking by remember { mutableStateOf(false) }
                     val scope = rememberCoroutineScope()
                     ListItem(
                         colors = listItemColors(),
@@ -135,7 +136,8 @@ fun About(versionName: String, onNavigateBack: () -> Unit, modifier: Modifier = 
                                 val url = updateUrl
                                 if (url != null) {
                                     uriHandler.openUri(url)
-                                } else {
+                                } else if (!checking) {
+                                    checking = true
                                     updateStatus = "Checking..."
                                     scope.launch {
                                         val info = UpdateChecker.checkLatest()
@@ -151,6 +153,7 @@ fun About(versionName: String, onNavigateBack: () -> Unit, modifier: Modifier = 
                                             else ->
                                                 updateStatus = "You are up to date"
                                         }
+                                        checking = false
                                     }
                                 }
                             },

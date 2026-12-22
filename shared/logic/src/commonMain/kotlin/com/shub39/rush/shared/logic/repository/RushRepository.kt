@@ -175,8 +175,11 @@ class RushRepository(
                         sourceUrl = result.url,
                         artUrl = artUrl,
                         geniusLyrics = geniusLyrics ?: plainLyrics.ifBlank { null },
-                        syncedLyrics = lrcLibLyrics?.syncedLyrics
-                            ?: providerLyrics?.syncedLyrics,
+                        syncedLyrics =
+                            if (preferred != null && preferred != Sources.LRCLIB)
+                                providerLyrics?.syncedLyrics ?: lrcLibLyrics?.syncedLyrics
+                            else
+                                lrcLibLyrics?.syncedLyrics ?: providerLyrics?.syncedLyrics,
                         ttmlLyrics = syllableLyrics?.ttmlLyrics ?: providerLyrics?.ttmlLyrics,
                         dateAdded = Clock.System.now().epochSeconds,
                     )
@@ -346,7 +349,7 @@ class RushRepository(
         when (lrcResults) {
             is Result.Success -> {
                 lrcResults.data
-                    .filter { it.instrumental == false }
+                    .filter { it.instrumental != true }
                     .forEach { dto ->
                         if (dto.syncedLyrics != null) {
                             searchResults =
@@ -490,9 +493,14 @@ class RushRepository(
 
 /** Negative id for non-Genius search results, stable per source/title/artist. */
 internal fun syntheticId(source: Sources, title: String, artist: String): Long {
-    val hash = "${source.name}|${LyricsFormat.normalize(title)}|${LyricsFormat.normalize(artist)}"
-        .hashCode()
-    return -(kotlin.math.abs(hash.toLong()) + 1)
+    // FNV-1a 64-bit, kept negative so it never collides with Genius ids.
+    var hash = -3750763034362895579L // 14695981039346656037 unsigned
+    val key = "${source.name}|${LyricsFormat.normalize(title)}|${LyricsFormat.normalize(artist)}"
+    for (c in key) {
+        hash = hash xor c.code.toLong()
+        hash *= 1099511628211L
+    }
+    return if (hash == Long.MIN_VALUE) -1L else -(kotlin.math.abs(hash) + 1)
 }
 
 private fun ProviderLyrics.toCorrectionSearchResult(

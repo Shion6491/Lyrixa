@@ -11,7 +11,13 @@ data class UpdateInfo(val version: String, val apkUrl: String)
 object UpdateChecker {
     suspend fun checkLatest(): UpdateInfo? =
         runCatching {
-            val client = HttpClient()
+            val client =
+                HttpClient {
+                    install(io.ktor.client.plugins.HttpTimeout) {
+                        requestTimeoutMillis = 10_000
+                        connectTimeoutMillis = 5_000
+                    }
+                }
             try {
                 val body =
                     client
@@ -29,6 +35,7 @@ object UpdateChecker {
                         ?.groupValues
                         ?.get(1)
                         ?: return null
+                if (!apkUrl.startsWith("https://github.com/Shion6491/Lyrixa/")) return null
                 UpdateInfo(version, apkUrl)
             } finally {
                 client.close()

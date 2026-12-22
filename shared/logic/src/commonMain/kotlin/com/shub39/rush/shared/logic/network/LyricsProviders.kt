@@ -79,7 +79,7 @@ interface LyricsProviderClient {
 }
 
 internal const val PROVIDER_USER_AGENT =
-    "Rush (https://github.com/Shion6491/Rush-lyrics-provider-expansion-ver)"
+    "Lyrixa (https://github.com/Shion6491/Lyrixa)"
 
 internal fun providerHttpClient(): HttpClient = HttpClient {
     install(HttpTimeout) {
@@ -440,10 +440,20 @@ class LyricsPlusApi : LyricsProviderClient {
         coroutineScope {
             // Mirrors in parallel, picked in mirror order. Sequentially, five
             // dead mirrors meant five stacked request timeouts.
-            MIRRORS
-                .map { mirror -> async { fetchFromMirror(mirror, title, artist, album) } }
-                .map { it.await() }
-                .firstOrNull { it != null }
+            val deferreds =
+                MIRRORS.map { mirror -> async { fetchFromMirror(mirror, title, artist, album) } }
+            var result: ProviderLyrics? = null
+            val remaining = deferreds.toMutableList()
+            while (remaining.isNotEmpty() && result == null) {
+                val done =
+                    kotlinx.coroutines.selects.select {
+                        remaining.forEach { d -> d.onAwait { d to it } }
+                    }
+                remaining.remove(done.first)
+                result = done.second
+            }
+            deferreds.forEach { it.cancel() }
+            result
         }
 
     private suspend fun fetchFromMirror(
@@ -755,7 +765,7 @@ class KugouApi : LyricsProviderClient {
         providerCall {
             val keyword = "${getMainTitle(title)} ${getMainArtist(artist)}".trim()
             val search =
-                client.get("http://mobilecdn.kugou.com/api/v3/search/song") {
+                client.get("https://mobilecdn.kugou.com/api/v3/search/song") {
                     header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
                     parameter("format", "json")
                     parameter("keyword", keyword)
@@ -1006,8 +1016,10 @@ class LyricsProviders(
         }
 
     /** Album artwork via the iTunes Search API, for candidates without art. */
+    private val artworkClient by lazy { providerHttpClient() }
+
     suspend fun searchArtwork(title: String, artist: String): String? = providerCall {
-        val client = providerHttpClient()
+        val client = artworkClient
         val response = client.get("https://itunes.apple.com/search") {
             header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
             parameter("term", "$artist $title")

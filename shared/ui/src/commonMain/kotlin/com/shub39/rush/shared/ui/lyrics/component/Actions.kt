@@ -98,7 +98,13 @@ fun Actions(
                 menuExpanded = false
                 state.song?.let { song ->
                     val query =
-                        (song.title + " " + song.artists).replace(" ", "+")
+                        (song.title + " " + song.artists)
+                            .encodeToByteArray()
+                            .joinToString("") { byte ->
+                                val c = byte.toInt().toChar()
+                                if (c.isLetterOrDigit() || c in "-_.~") c.toString()
+                                else "%" + (byte.toInt() and 0xFF).toString(16).uppercase().padStart(2, '0')
+                            }
                     uriHandler.openUri(
                         "https://www.youtube.com/results?search_query=" + query
                     )

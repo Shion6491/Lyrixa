@@ -58,7 +58,9 @@ actual fun CanvasVideoBackground(url: String, modifier: Modifier) {
                             width: Int,
                             height: Int,
                         ) {
-                            player.setSurface(Surface(surface))
+                            val videoSurface = Surface(surface)
+                            runCatching { player.setSurface(videoSurface) }
+                            videoSurface.release()
                         }
 
                         override fun onSurfaceTextureSizeChanged(
@@ -70,7 +72,7 @@ actual fun CanvasVideoBackground(url: String, modifier: Modifier) {
                         override fun onSurfaceTextureDestroyed(
                             surface: SurfaceTexture
                         ): Boolean {
-                            player.setSurface(null)
+                            runCatching { player.setSurface(null) }
                             return true
                         }
 

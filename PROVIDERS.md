@@ -4,7 +4,7 @@ Fallback order in `RushRepository.fetchSong`: LRCLIB first; if it has no synced
 lyrics, then lrc.red → BiniLyrics → BetterLyrics → BetterLyrics Portato →
 LyricsPlus → Unison → YouTube captions → NetEase → PetitLyrics.
 `searchCorrections` appends one result per provider after LRCLIB results.
-No Kugou and no direct QQ Music client (Portato is QQ timings via BetterLyrics).
+Kugou (line sync) and QQ Music clients are included; Portato is QQ timings via BetterLyrics.
 
 | Provider | Endpoint | Format stored | Notes |
 |---|---|---|---|

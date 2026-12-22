@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4
+- Fix Kugou cleartext HTTP, HttpClient leak in artwork search, preferred provider being overridden by LRCLIB, Android Auto DB row overwrite, Canvas Surface leak, YouTube URL encoding
+- LyricsPlus mirrors return on first success; update check timeout and URL validation; misc robustness fixes
+
 ## 1.0.3
 - In-app update check in About (GitHub Releases)
 - Lyrics text is always white

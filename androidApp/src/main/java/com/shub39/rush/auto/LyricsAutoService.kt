@@ -207,7 +207,9 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
                 val result =
                     repository.fetchSong(
                         SearchResult(
-                            id = -1L,
+                            // Unique negative id per track so car playback never
+                            // overwrites a single shared DB row.
+                            id = -(kotlin.math.abs("$title|$artist".hashCode().toLong()) + 2),
                             title = title,
                             artist = artist,
                             album = album,
