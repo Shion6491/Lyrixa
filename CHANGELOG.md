@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.5
+- Picture-in-picture: leaving the app keeps lyrics in a floating window
+
 ## 1.0.4
 - Fix Kugou cleartext HTTP, HttpClient leak in artwork search, preferred provider being overridden by LRCLIB, Android Auto DB row overwrite, Canvas Surface leak, YouTube URL encoding
 - LyricsPlus mirrors return on first success; update check timeout and URL validation; misc robustness fixes

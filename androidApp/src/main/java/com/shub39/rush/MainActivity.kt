@@ -16,7 +16,10 @@
  */
 package com.shub39.rush
 
+import android.app.PictureInPictureParams
+import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -40,6 +43,20 @@ class MainActivity : ComponentActivity() {
      * work on app startup and keep working while the user navigates.
      */
     private val rushController: RushController by lazy { GlobalContext.get().get() }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Lyrics stay visible in a floating window when leaving the app.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !isFinishing) {
+            runCatching {
+                enterPictureInPictureMode(
+                    PictureInPictureParams.Builder()
+                        .setAspectRatio(Rational(9, 16))
+                        .build()
+                )
+            }
+        }
+    }
 
     @OptIn(ExperimentalComposeApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
