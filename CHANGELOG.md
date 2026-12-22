@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.9
+- Android Auto subtitle shows current and next lyric lines
+
 ## 1.0.8
 - PiP is landscape 16:9 with gradient background and smooth line slide
 

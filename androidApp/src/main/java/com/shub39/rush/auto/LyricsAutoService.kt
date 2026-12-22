@@ -289,7 +289,15 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
     }
 
     private fun publishMetadata() {
-        val lyric = currentLine.ifBlank { artist }
+        // Head units render title + subtitle only; the description field
+        // (where the next line used to go) is ignored, so both lines ride
+        // in the subtitle.
+        val lyric =
+            when {
+                currentLine.isBlank() -> artist
+                nextLine.isBlank() -> currentLine
+                else -> "$currentLine\n$nextLine"
+            }
         val builder =
             MediaMetadataCompat.Builder()
                 .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
