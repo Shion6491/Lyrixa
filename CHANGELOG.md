@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.0
+- Android Auto: current lyric line as title (largest text), next line as subtitle
+
 ## 1.0.9
 - Android Auto subtitle shows current and next lyric lines
 

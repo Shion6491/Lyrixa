@@ -289,24 +289,22 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
     }
 
     private fun publishMetadata() {
-        // Head units render title + subtitle only; the description field
-        // (where the next line used to go) is ignored, so both lines ride
-        // in the subtitle.
-        val lyric =
+        // The title is the largest text the head unit renders, so the
+        // current lyric line goes there and the next line in the subtitle.
+        val displayTitle = currentLine.ifBlank { title }
+        val displaySubtitle =
             when {
                 currentLine.isBlank() -> artist
-                nextLine.isBlank() -> currentLine
-                else -> "$currentLine\n$nextLine"
+                nextLine.isBlank() -> "$title - $artist"
+                else -> nextLine
             }
         val builder =
             MediaMetadataCompat.Builder()
-                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
-                .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, title)
-                // The current lyric line rides in the artist/subtitle fields,
-                // which is what the car's Now Playing screen renders.
-                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, lyric)
-                .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, lyric)
-                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, artist)
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, displayTitle)
+                .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, displayTitle)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, displaySubtitle)
+                .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, displaySubtitle)
+                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, "$title - $artist")
                 .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, nextLine)
                 .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, durationMs)
         artwork?.let {
