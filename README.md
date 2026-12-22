@@ -6,9 +6,20 @@ It follows the song playing on your device, finds line-synced and syllable-synce
 lyrics from many providers, and presents them in an immersive, Apple Music-inspired
 view with blurred cover art or Spotify Canvas behind the words.
 
+<p align="center">
+  <img src="docs/screenshots/lyrics.png" width="260" alt="Syllable-synced lyrics over blurred cover art" />
+  <img src="docs/screenshots/library.png" width="260" alt="Lyrixa library with saved songs" />
+  <img src="docs/screenshots/correct-lyrics.png" width="260" alt="Correct Lyrics provider picker" />
+</p>
+
+<p align="center"><i>Word-by-word lyrics that feel like the song &middot; your library, offline &middot; fix wrong lyrics from any provider</i></p>
+
 > Lyrixa is a fork of [Rush](https://github.com/shub39/Rush) by Shubham Gorai.
 > It keeps Rush's foundation and GPL-3.0 license, and adds its own provider chain,
 > Canvas background, sync controls, and interface design on top.
+
+**Keywords:** synced lyrics, syllable sync, TTML, LRCLIB, Spotify Canvas,
+Android Auto lyrics, Apple Music-style lyrics, karaoke, romanization
 
 ## Highlights
 
