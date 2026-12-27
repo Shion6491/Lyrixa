@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+- Compact Liquid Glass playback card on the lock screen
+- Lock screen lyrics now launch automatically when the screen turns on (display-over-other-apps permission), no notification tap needed
+
 ## 1.2.2
 - Lock screen lyrics now use the same full-screen synced view as the app, including syllable sync
 

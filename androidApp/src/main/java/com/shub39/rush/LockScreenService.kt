@@ -113,6 +113,9 @@ class LockScreenService : Service() {
                         Intent.FLAG_ACTIVITY_CLEAR_TOP or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
+        // With the "display over other apps" permission, Android lets us launch
+        // directly from the background; the full-screen intent below is the fallback.
+        runCatching { startActivity(intent) }
         val pendingIntent =
             PendingIntent.getActivity(
                 this,

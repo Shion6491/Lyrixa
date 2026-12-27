@@ -397,7 +397,7 @@ fun LazyListScope.lyricsCustomisationSettings(
                     Text(
                         text =
                             "Show Canvas + lyrics over the lock screen while music plays. " +
-                                "Needs the full-screen notification permission."
+                                "Needs display-over-other-apps and full-screen notification permissions."
                     )
                 },
                 trailingContent = {

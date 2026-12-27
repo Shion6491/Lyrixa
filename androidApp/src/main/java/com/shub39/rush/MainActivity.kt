@@ -56,39 +56,56 @@ class MainActivity : ComponentActivity() {
     private val rushController: RushController by lazy { GlobalContext.get().get() }
 
     private var fullScreenSettingsOpened = false
+    private var overlaySettingsOpened = false
+    private var lockScreenAutoEnabled = false
+
+    private fun checkLockScreenPermissions() {
+        if (!lockScreenAutoEnabled) return
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                    PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4203)
+            return
+        }
+        if (!overlaySettingsOpened && !Settings.canDrawOverlays(this)) {
+            overlaySettingsOpened = true
+            runCatching {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName"),
+                    )
+                )
+            }
+            return
+        }
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                !fullScreenSettingsOpened &&
+                !getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+        ) {
+            fullScreenSettingsOpened = true
+            runCatching {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                        Uri.parse("package:$packageName"),
+                    )
+                )
+            }
+        }
+    }
 
     /** Starts/stops the lock-screen watcher and asks for the permissions it needs. */
     private fun observeLockScreenAuto() {
         val prefs: LyricsPagePreferences = GlobalContext.get().get()
         lifecycleScope.launch {
             prefs.getLockScreenAutoFlow().distinctUntilChanged().collect { enabled ->
+                lockScreenAutoEnabled = enabled
                 if (enabled) {
-                    if (
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-                                PackageManager.PERMISSION_GRANTED
-                    ) {
-                        requestPermissions(
-                            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                            4203,
-                        )
-                    }
-                    if (
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                            !fullScreenSettingsOpened &&
-                            !getSystemService(NotificationManager::class.java)
-                                .canUseFullScreenIntent()
-                    ) {
-                        fullScreenSettingsOpened = true
-                        runCatching {
-                            startActivity(
-                                Intent(
-                                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                                    Uri.parse("package:$packageName"),
-                                )
-                            )
-                        }
-                    }
+                    checkLockScreenPermissions()
                     LockScreenService.start(this@MainActivity)
                 } else {
                     LockScreenService.stop(this@MainActivity)
@@ -154,5 +171,6 @@ class MainActivity : ComponentActivity() {
 
         // Re-reads media access and re-arms the platform media session listener when granted
         rushController.onAction(RushAction.RefreshMediaAccess)
+        checkLockScreenPermissions()
     }
 }
