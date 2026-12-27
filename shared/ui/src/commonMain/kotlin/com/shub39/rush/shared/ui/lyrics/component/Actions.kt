@@ -41,7 +41,6 @@ import com.shub39.rush.shared.core.dataclasses.SongUi
 import com.shub39.rush.shared.core.enums.Sources
 import com.shub39.rush.shared.ui.copyToClipboard
 import com.shub39.rush.shared.ui.lyrics.LyricsPageAction
-import com.shub39.rush.shared.ui.lyrics.rememberLockScreenLauncher
 import com.shub39.rush.shared.ui.sortMapByKeys
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -74,7 +73,6 @@ fun Actions(
     val coroutineScope = rememberCoroutineScope()
 
     var menuExpanded by remember { mutableStateOf(false) }
-    val openLockScreen = rememberLockScreenLauncher()
     val uriHandler = LocalUriHandler.current
     IconButton(onClick = { menuExpanded = true }) {
         Icon(painter = painterResource(Res.drawable.more_vert), contentDescription = "More")
@@ -103,17 +101,6 @@ fun Actions(
                 )
             },
             onClick = { action(LyricsPageAction.OnPipEnabledChange(!state.pipEnabled)) },
-        )
-        DropdownMenuItem(
-            text = { Text("Lock screen lyrics") },
-            leadingIcon = {
-                Icon(painter = painterResource(Res.drawable.quote), contentDescription = null)
-            },
-            enabled = state.song != null,
-            onClick = {
-                menuExpanded = false
-                openLockScreen()
-            },
         )
         DropdownMenuItem(
             text = { Text("Open on YouTube") },

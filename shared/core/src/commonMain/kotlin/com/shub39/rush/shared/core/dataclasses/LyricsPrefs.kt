@@ -50,6 +50,8 @@ data class LyricsPrefs(
     /** When true, Canvas video only streams on Wi-Fi; mobile data shows cover art. */
     val canvasWifiOnly: Boolean = true,
     val pipEnabled: Boolean = true,
+    /** Automatically show Canvas + lyrics over the lock screen while music plays. */
+    val lockScreenAuto: Boolean = false,
     val liquidGlass: Boolean = true,
     /** Providers allowed to fetch lyrics; empty means all. */
     val enabledProviders: Set<Sources> = emptySet(),

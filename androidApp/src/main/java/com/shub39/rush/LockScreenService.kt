@@ -1,0 +1,165 @@
+/*
+ * Copyright (C) 2026  Shubham Gorai
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.shub39.rush
+
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import com.shub39.rush.shared.core.listener.MediaListener
+
+/**
+ * Watches for the screen turning off/on while music is playing and posts a full-screen
+ * intent notification, which launches [LockScreenActivity] over the lock screen.
+ * This is the same mechanism alarm/call apps (and Musixmatch-style lock screens) use;
+ * it needs the USE_FULL_SCREEN_INTENT special access on Android 14+.
+ */
+class LockScreenService : Service() {
+    private var receiver: BroadcastReceiver? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        MediaListener.startListening(this)
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_SERVICE,
+                "Lock screen lyrics",
+                NotificationManager.IMPORTANCE_LOW,
+            )
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_FULL_SCREEN,
+                "Lock screen lyrics (full screen)",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC }
+        )
+        val notification =
+            Notification.Builder(this, CHANNEL_SERVICE)
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle("Lyrixa lock screen lyrics")
+                .setContentText("Lyrics will show over the lock screen while music plays")
+                .setOngoing(true)
+                .build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                NOTIFICATION_SERVICE,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+            )
+        } else {
+            startForeground(NOTIFICATION_SERVICE, notification)
+        }
+
+        val screenReceiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    when (intent.action) {
+                        Intent.ACTION_SCREEN_OFF -> maybeShow()
+                        Intent.ACTION_SCREEN_ON -> {
+                            val keyguard = getSystemService(KeyguardManager::class.java)
+                            if (keyguard?.isKeyguardLocked == true) maybeShow()
+                        }
+                        Intent.ACTION_USER_PRESENT ->
+                            getSystemService(NotificationManager::class.java)
+                                .cancel(NOTIFICATION_FULL_SCREEN)
+                    }
+                }
+            }
+        receiver = screenReceiver
+        registerReceiver(
+            screenReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
+        )
+    }
+
+    private fun maybeShow() {
+        val speed = MediaListener.playbackSpeedFlow.replayCache.firstOrNull() ?: 0f
+        if (speed == 0f) return
+        val intent =
+            Intent(this, LockScreenActivity::class.java).apply {
+                flags =
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+        val pendingIntent =
+            PendingIntent.getActivity(
+                this,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val notification =
+            Notification.Builder(this, CHANNEL_FULL_SCREEN)
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle("Lyrixa")
+                .setContentText("Lyrics")
+                .setCategory(Notification.CATEGORY_CALL)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setFullScreenIntent(pendingIntent, true)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .build()
+        getSystemService(NotificationManager::class.java)
+            .notify(NOTIFICATION_FULL_SCREEN, notification)
+    }
+
+    override fun onDestroy() {
+        receiver?.let { runCatching { unregisterReceiver(it) } }
+        receiver = null
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val CHANNEL_SERVICE = "lock_screen_service"
+        private const val CHANNEL_FULL_SCREEN = "lock_screen_full_screen"
+        private const val NOTIFICATION_SERVICE = 4201
+        private const val NOTIFICATION_FULL_SCREEN = 4202
+
+        fun start(context: Context) {
+            val intent = Intent(context, LockScreenService::class.java)
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            }
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, LockScreenService::class.java))
+        }
+    }
+}

@@ -16,6 +16,10 @@
  */
 package com.shub39.rush
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -34,10 +38,18 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * Shown over the lock screen (Canvas + lyrics). Android does not let a third-party app
  * replace the playing app's lock-screen controls, so this is opened from the lyrics
- * screen's menu and then stays visible when the device is locked and woken.
+ * [LockScreenService] via a full-screen intent when the device locks during playback.
  */
 class LockScreenActivity : ComponentActivity() {
+    private val unlockReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == Intent.ACTION_USER_PRESENT) finish()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        registerReceiver(unlockReceiver, IntentFilter(Intent.ACTION_USER_PRESENT))
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
@@ -61,5 +73,10 @@ class LockScreenActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(unlockReceiver) }
+        super.onDestroy()
     }
 }

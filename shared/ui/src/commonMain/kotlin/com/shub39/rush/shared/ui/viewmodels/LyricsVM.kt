@@ -188,6 +188,9 @@ class LyricsVM(
             is LyricsPageAction.OnPipEnabledChange ->
                 viewModelScope.launch { lyricsPrefs.updatePipEnabled(action.enabled) }
 
+            is LyricsPageAction.OnLockScreenAutoChange ->
+                viewModelScope.launch { lyricsPrefs.updateLockScreenAuto(action.enabled) }
+
             is LyricsPageAction.OnLiquidGlassChange ->
                 viewModelScope.launch { lyricsPrefs.updateLiquidGlass(action.enabled) }
 

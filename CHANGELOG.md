@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.1
+- Lock screen lyrics are now automatic: enable "Lock screen lyrics (auto)" in customisation and Canvas + lyrics appear over the lock screen while music plays (full-screen notification permission required). The manual menu entry is removed
+
 ## 1.2.0
 - PiP only from the lyrics screen while music is playing (not from home, not when paused)
 - PiP toggle also in the lyrics screen menu

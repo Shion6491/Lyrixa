@@ -16,8 +16,14 @@
  */
 package com.shub39.rush
 
+import android.Manifest
+import android.app.NotificationManager
 import android.app.PictureInPictureParams
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.os.Bundle
 import android.util.Rational
 import androidx.activity.ComponentActivity
@@ -28,14 +34,18 @@ import androidx.compose.runtime.ComposeRuntimeFlags
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ExperimentalComposeApi
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import coil3.ImageLoader
 import com.shub39.rush.app.App
 import com.shub39.rush.shared.ui.LocalWindowSizeClass
+import com.shub39.rush.shared.core.interfaces.LyricsPagePreferences
 import com.shub39.rush.shared.ui.lyrics.PipMode
 import com.shub39.rush.shared.ui.rushmode.RushAction
 import com.shub39.rush.shared.ui.rushmode.RushController
 import com.skydoves.landscapist.coil3.LocalCoilImageLoader
 import org.koin.compose.koinInject
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
 
 class MainActivity : ComponentActivity() {
@@ -44,6 +54,48 @@ class MainActivity : ComponentActivity() {
      * work on app startup and keep working while the user navigates.
      */
     private val rushController: RushController by lazy { GlobalContext.get().get() }
+
+    private var fullScreenSettingsOpened = false
+
+    /** Starts/stops the lock-screen watcher and asks for the permissions it needs. */
+    private fun observeLockScreenAuto() {
+        val prefs: LyricsPagePreferences = GlobalContext.get().get()
+        lifecycleScope.launch {
+            prefs.getLockScreenAutoFlow().distinctUntilChanged().collect { enabled ->
+                if (enabled) {
+                    if (
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                                PackageManager.PERMISSION_GRANTED
+                    ) {
+                        requestPermissions(
+                            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                            4203,
+                        )
+                    }
+                    if (
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                            !fullScreenSettingsOpened &&
+                            !getSystemService(NotificationManager::class.java)
+                                .canUseFullScreenIntent()
+                    ) {
+                        fullScreenSettingsOpened = true
+                        runCatching {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                    Uri.parse("package:$packageName"),
+                                )
+                            )
+                        }
+                    }
+                    LockScreenService.start(this@MainActivity)
+                } else {
+                    LockScreenService.stop(this@MainActivity)
+                }
+            }
+        }
+    }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
@@ -82,6 +134,7 @@ class MainActivity : ComponentActivity() {
         ComposeRuntimeFlags.isLinkBufferComposerEnabled = true
 
         rushController.start()
+        observeLockScreenAuto()
 
         setContent {
             val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass

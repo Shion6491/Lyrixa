@@ -108,6 +108,10 @@ interface LyricsPagePreferences {
 
     suspend fun updatePipEnabled(enabled: Boolean)
 
+    fun getLockScreenAutoFlow(): Flow<Boolean>
+
+    suspend fun updateLockScreenAuto(enabled: Boolean)
+
     fun getLiquidGlassFlow(): Flow<Boolean>
 
     suspend fun updateLiquidGlass(enabled: Boolean)

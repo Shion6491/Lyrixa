@@ -389,6 +389,26 @@ fun LazyListScope.lyricsCustomisationSettings(
                     )
                 },
             )
+            ListItem(
+                colors = listItemColors(),
+                modifier = Modifier.clip(middleItemShape()),
+                content = { Text(text = "Lock screen lyrics (auto)") },
+                supportingContent = {
+                    Text(
+                        text =
+                            "Show Canvas + lyrics over the lock screen while music plays. " +
+                                "Needs the full-screen notification permission."
+                    )
+                },
+                trailingContent = {
+                    ExpressiveSwitch(
+                        checked = state.lockScreenAuto,
+                        onCheckedChange = {
+                            onAction(LyricsPageAction.OnLockScreenAutoChange(it))
+                        },
+                    )
+                },
+            )
             ListItemCard(shape = endItemShape()) {
                 ListSelect(
                     title = stringResource(Res.string.preferred_provider),

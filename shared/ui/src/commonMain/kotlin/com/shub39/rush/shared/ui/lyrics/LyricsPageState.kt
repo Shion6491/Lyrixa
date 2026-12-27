@@ -143,6 +143,9 @@ data class LyricsPageState(
     val pipEnabled: Boolean
         get() = prefs.pipEnabled
 
+    val lockScreenAuto: Boolean
+        get() = prefs.lockScreenAuto
+
     val liquidGlass: Boolean
         get() = prefs.liquidGlass
 }

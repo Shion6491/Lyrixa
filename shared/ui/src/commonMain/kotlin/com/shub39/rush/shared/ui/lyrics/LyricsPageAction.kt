@@ -96,5 +96,7 @@ sealed interface LyricsPageAction {
 
     data class OnPipEnabledChange(val enabled: Boolean) : LyricsPageAction
 
+    data class OnLockScreenAutoChange(val enabled: Boolean) : LyricsPageAction
+
     data class OnLiquidGlassChange(val enabled: Boolean) : LyricsPageAction
 }
