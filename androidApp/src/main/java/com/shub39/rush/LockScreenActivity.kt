@@ -67,6 +67,7 @@ class LockScreenActivity : ComponentActivity() {
                 LockScreenLyrics(
                     state = state,
                     playbackInfo = playbackInfo,
+                    action = viewModel::onAction,
                     onPauseOrResume = { viewModel.onAction(LyricsPageAction.OnPauseOrResume) },
                     onPlayNext = { viewModel.onAction(LyricsPageAction.OnPlayNext) },
                     onPlayPrevious = { viewModel.onAction(LyricsPageAction.OnPlayPrevious) },

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.2
+- Lock screen lyrics now use the same full-screen synced view as the app, including syllable sync
+
 ## 1.2.1
 - Lock screen lyrics are now automatic: enable "Lock screen lyrics (auto)" in customisation and Canvas + lyrics appear over the lock screen while music plays (full-screen notification permission required). The manual menu entry is removed
 

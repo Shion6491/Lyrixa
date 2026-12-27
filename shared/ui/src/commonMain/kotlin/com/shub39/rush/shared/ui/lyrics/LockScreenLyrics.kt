@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -46,6 +47,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shub39.rush.shared.core.enums.LyricsBackground
+import com.shub39.rush.shared.ui.fadeTopToBottom
+import com.shub39.rush.shared.ui.lyrics.component.LineSyncedLyrics
+import com.shub39.rush.shared.ui.lyrics.component.SyllableSyncedLyrics
 import org.jetbrains.compose.resources.painterResource
 import rush.shared.ui.generated.resources.*
 
@@ -58,6 +62,7 @@ import rush.shared.ui.generated.resources.*
 fun LockScreenLyrics(
     state: LyricsPageState,
     playbackInfo: PlaybackInfo,
+    action: (LyricsPageAction) -> Unit,
     onPauseOrResume: () -> Unit,
     onPlayNext: () -> Unit,
     onPlayPrevious: () -> Unit,
@@ -65,15 +70,8 @@ fun LockScreenLyrics(
     val song = (state.lyricsState as? LyricsState.Loaded)?.song
     var showLyrics by remember { mutableStateOf(true) }
 
-    val lines: List<Pair<Long, String>> =
-        when {
-            song?.ttmlLyrics != null ->
-                song.ttmlLyrics!!.map { (it.startTime * 1000).toLong() to it.text }
-            song?.syncedLyrics != null -> song.syncedLyrics!!.map { it.time to it.text }
-            else -> emptyList()
-        }
-    val current = lines.indexOfLast { it.first <= playbackInfo.position }.coerceAtLeast(0)
     val playing = playbackInfo.speed != 0f
+    val lazyListState = rememberLazyListState()
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         ApplyLyricsBackground(
@@ -88,30 +86,32 @@ fun LockScreenLyrics(
             hypnoticColor2 = Color.Gray,
         )
 
-        if (showLyrics && lines.isNotEmpty()) {
-            Column(
-                modifier =
-                    Modifier.align(Alignment.CenterStart)
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                for (i in (current - 1)..(current + 3)) {
-                    val text = lines.getOrNull(i)?.second.orEmpty()
-                    if (text.isBlank()) continue
-                    Text(
-                        text = text,
-                        color =
-                            if (i == current) Color.White
-                            else Color.White.copy(alpha = 0.45f),
-                        style =
-                            if (i == current) MaterialTheme.typography.headlineMedium
-                            else MaterialTheme.typography.headlineSmall,
-                        fontWeight = if (i == current) FontWeight.Bold else FontWeight.SemiBold,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
+        if (showLyrics && song != null) {
+            // Same full-screen synced lyrics as the app: syllable sync when TTML is
+            // available, line sync otherwise.
+            val lyricsModifier =
+                Modifier.fillMaxSize()
+                    .padding(top = 48.dp, bottom = 170.dp)
+                    .fadeTopToBottom(progressiveBlur = false)
+            when {
+                song.ttmlLyrics != null ->
+                    SyllableSyncedLyrics(
+                        state = state,
+                        playbackInfo = playbackInfo,
+                        lazyListState = lazyListState,
+                        cardContent = Color.White,
+                        action = action,
+                        modifier = lyricsModifier,
                     )
-                }
+                song.syncedLyrics != null ->
+                    LineSyncedLyrics(
+                        state = state,
+                        playbackInfo = playbackInfo,
+                        lazyListState = lazyListState,
+                        cardContent = Color.White,
+                        action = action,
+                        modifier = lyricsModifier,
+                    )
             }
         }
 
