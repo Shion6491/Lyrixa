@@ -48,7 +48,13 @@ class MainActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         // Lyrics stay visible in a floating window when leaving the app.
-        if (PipMode.enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !isFinishing) {
+        if (
+            PipMode.enabled &&
+                PipMode.lyricsVisible &&
+                PipMode.playing &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                !isFinishing
+        ) {
             runCatching {
                 enterPictureInPictureMode(
                     PictureInPictureParams.Builder()

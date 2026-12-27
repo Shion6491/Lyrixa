@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+- PiP only from the lyrics screen while music is playing (not from home, not when paused)
+- PiP toggle also in the lyrics screen menu
+- Lock screen lyrics: Canvas + synced lyrics with a quote-button toggle and playback controls, opened from the lyrics screen menu
+
 ## 1.1.1
 - Apple-like Inter as the default font, including syllable lyrics
 

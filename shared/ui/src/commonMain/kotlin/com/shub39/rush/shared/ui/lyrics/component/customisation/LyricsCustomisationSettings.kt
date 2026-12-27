@@ -378,7 +378,7 @@ fun LazyListScope.lyricsCustomisationSettings(
                 modifier = Modifier.clip(middleItemShape()),
                 content = { Text(text = "Picture-in-picture") },
                 supportingContent = {
-                    Text(text = "Keep lyrics in a floating window when leaving the app")
+                    Text(text = "Only from the lyrics screen while music is playing")
                 },
                 trailingContent = {
                     ExpressiveSwitch(

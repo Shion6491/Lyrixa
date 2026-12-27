@@ -60,6 +60,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -168,6 +169,17 @@ fun LyricsPageContent(
 ) =
     PageFill(modifier = modifier) {
         LaunchedEffect(state.pipEnabled) { PipMode.enabled = state.pipEnabled }
+        DisposableEffect(Unit) {
+            PipMode.lyricsVisible = true
+            onDispose {
+                PipMode.lyricsVisible = false
+                PipMode.playing = false
+            }
+        }
+        LaunchedEffect(playbackInfo.speed, state.lyricsState) {
+            PipMode.playing =
+                playbackInfo.speed != 0f && state.lyricsState is LyricsState.Loaded
+        }
         if (PipMode.active) {
             PipLyrics(state = state, playbackInfo = playbackInfo)
             return@PageFill
@@ -216,6 +228,7 @@ fun LyricsPageContent(
                 state.sync,
                 state.rushEnabled,
                 state.fitToScreen,
+                state.pipEnabled,
             ) {
                 ActionsState(
                     song = loadedSong,
@@ -225,6 +238,7 @@ fun LyricsPageContent(
                     sync = state.sync,
                     rushEnabled = state.rushEnabled,
                     fitToScreen = state.fitToScreen,
+                    pipEnabled = state.pipEnabled,
                 )
             }
 
