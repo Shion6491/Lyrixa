@@ -127,9 +127,9 @@ fun LockScreenLyrics(
                         action = action,
                         modifier = lyricsModifier,
                     )
-                song.lyrics.isNotBlank() ->
+                song.lyrics.isNotEmpty() ->
                     Text(
-                        text = song.lyrics,
+                        text = song.lyrics.joinToString("\n") { it.value },
                         color = Color.White.copy(alpha = 0.85f),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier =

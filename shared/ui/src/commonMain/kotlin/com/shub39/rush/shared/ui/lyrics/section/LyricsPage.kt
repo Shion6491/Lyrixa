@@ -917,7 +917,7 @@ private fun LyricsPagePreview() {
                             album = "Sample Album",
                             sourceUrl = "",
                             artUrl = "",
-                            lyrics = (0..100).joinToString("\n") { "Line No : $it" },
+                            lyrics = (0..100).associateWith { "Line No : $it" }.entries.toList(),
                             syncedLyrics = (0..100).map { Lyric(it.toLong(), "Line No : $it") },
                             geniusLyrics = null,
                             ttmlLyrics = null,
