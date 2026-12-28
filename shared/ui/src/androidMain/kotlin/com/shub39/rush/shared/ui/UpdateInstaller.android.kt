@@ -17,7 +17,10 @@ import java.io.File
 
 /** Downloads an update APK and opens the system installer when done. */
 object UpdateInstaller {
-    fun downloadAndInstall(context: Context, url: String): Boolean {
+    fun downloadAndInstall(context: Context, url: String): Boolean =
+        runCatching { downloadAndInstallInternal(context, url) }.getOrDefault(false)
+
+    private fun downloadAndInstallInternal(context: Context, url: String): Boolean {
         if (!url.startsWith("https://github.com/Shion6491/Lyrixa/")) return false
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -40,7 +43,10 @@ object UpdateInstaller {
                 .show()
             return true
         }
-        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+        // DownloadManager runs in another process and cannot write to the
+        // app's internal cache; external files dir is the writable spot.
+        val dir =
+            File(context.getExternalFilesDir(null), "updates").apply { mkdirs() }
         val file = File(dir, "Lyrixa-update.apk")
         if (file.exists()) file.delete()
         val request =

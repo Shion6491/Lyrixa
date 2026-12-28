@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.1
+- Fix crash when starting an in-app update download (DownloadManager cannot write to internal cache; use external files dir and never crash on installer errors)
+
 ## 1.3.0
 - Split long merged Japanese syllable lines into separate sentences so the not-yet-sung half is no longer highlighted together with the current half
 - Already-sung syllable lines dim back, and unsung words in the current line are fainter
