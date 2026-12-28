@@ -14,7 +14,9 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-rootProject.name = "Lyrixa"
+// Keep "Rush": Compose resources generate the `rush.shared.ui...` package
+// from the root project name, and 46 files import it.
+rootProject.name = "Rush"
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
