@@ -188,8 +188,10 @@ fun SyllableSyncedLyrics(
                         // Already-sung lines step back so only the current
                         // sentence reads as active.
                         (line.startTime * 1000).toLong() <= currentTime ->
-                            cardContent.copy(0.55f)
-                        else -> cardContent.copy(0.3f)
+                            cardContent.copy(0.45f)
+                        // Upcoming lines stay clearly readable so you can
+                        // see what is coming next.
+                        else -> cardContent.copy(0.65f)
                     },
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "textColor",
@@ -340,7 +342,10 @@ private fun SyllableWord(
                 ),
             color =
                 textColor.copy(
-                    alpha = textColor.alpha * if (highlighted) 1f else underTextAlpha
+                    // textColor already encodes past/upcoming dimming;
+                    // multiplying by underTextAlpha again made upcoming
+                    // lines nearly invisible.
+                    alpha = textColor.alpha
                 ),
             modifier =
                 Modifier.padding(horizontal = if (tight || isCjkStatic) 0.dp else 4.dp),

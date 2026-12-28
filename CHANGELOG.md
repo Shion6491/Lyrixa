@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.4
+- Upcoming lyric lines are readable again (dimming was applied twice); gentler distance blur
+
 ## 2.0.3
 - Full-width parentheses in artist names for Canvas lookup
 - Syllable fast path runs before any animation state; drop unused width/scale
