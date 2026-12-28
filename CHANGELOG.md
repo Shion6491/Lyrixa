@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.2
+- Performance: non-current syllable lines render as plain text instead of three layered gradient texts per character; cheaper line/background blur; customisation preview no longer starts a second Canvas video player
+
 ## 1.3.1
 - Fix crash when starting an in-app update download (DownloadManager cannot write to internal cache; use external files dir and never crash on installer errors)
 

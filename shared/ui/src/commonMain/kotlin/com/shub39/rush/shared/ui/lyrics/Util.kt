@@ -283,7 +283,7 @@ fun BoxScope.ApplyLyricsBackground(
                 modifier =
                     Modifier.matchParentSize()
                         .scale(1.3f)
-                        .blur(60.dp, BlurredEdgeTreatment.Unbounded),
+                        .blur(36.dp, BlurredEdgeTreatment.Unbounded),
             )
             ArtFromUrl(
                 imageUrl = artUrl,
@@ -311,7 +311,7 @@ fun BoxScope.ApplyLyricsBackground(
                     modifier =
                         Modifier.matchParentSize()
                             .scale(1.25f)
-                            .blur(10.dp, BlurredEdgeTreatment.Unbounded),
+                            .blur(6.dp, BlurredEdgeTreatment.Unbounded),
                 )
                 // Heavier scrim toward the edges, clearer in the center.
                 Box(

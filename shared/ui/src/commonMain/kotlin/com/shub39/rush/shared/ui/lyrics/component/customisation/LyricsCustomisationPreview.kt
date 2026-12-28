@@ -130,9 +130,20 @@ fun LyricsCustomisationPreview(
     ) {
         BoxWithConstraints {
             ApplyLyricsBackground(
-                background = state.lyricsBackground,
+                background =
+                    if (
+                        state.lyricsBackground ==
+                            com.shub39.rush.shared.core.enums.LyricsBackground
+                                .SPOTIFY_CANVAS
+                    ) {
+                        // Static artwork in the preview; a second Canvas
+                        // video player here made opening customisation lag.
+                        com.shub39.rush.shared.core.enums.LyricsBackground.ALBUM_ART
+                    } else {
+                        state.lyricsBackground
+                    },
                 artUrl = (state.lyricsState as? LyricsState.Loaded)?.song?.artUrl,
-                canvasUrl = state.canvasUrl,
+                canvasUrl = null,
                 canvasWifiOnly = state.canvasWifiOnly,
                 cardBackground = cardBackground,
                 waveData = waveData,
@@ -178,8 +189,8 @@ fun LyricsCustomisationPreview(
                                         targetValue =
                                             if (!state.blurSyncedLyrics) 0.dp
                                             else
-                                                (abs(index - currentPlayingIndex) * 3)
-                                                    .coerceIn(0..10)
+                                                (abs(index - currentPlayingIndex) * 2)
+                                                    .coerceIn(0..6)
                                                     .dp,
                                         animationSpec =
                                             MaterialTheme.motionScheme.fastEffectsSpec(),

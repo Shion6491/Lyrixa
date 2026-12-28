@@ -443,6 +443,24 @@ private fun SyllableWord(
             }
         }
 
+    if (!isCurrentLine) {
+        // Fast path: non-current lines need no gradient layers, offscreen
+        // compositing or per-word animations. Rendering three layered
+        // texts per character for every visible line was the main source
+        // of jank when opening the lyrics screen.
+        Text(
+            text = word.text,
+            style = textStyle2.copy(shadow = null),
+            color =
+                textColor.copy(
+                    alpha = if (isHighlighted) 1f else underTextAlpha
+                ),
+            modifier =
+                Modifier.padding(horizontal = if (tight || isCjk) 0.dp else 4.dp),
+        )
+        return
+    }
+
     Box(
         modifier =
             Modifier.padding(horizontal = if (tight || isCjk) 0.dp else 4.dp)
