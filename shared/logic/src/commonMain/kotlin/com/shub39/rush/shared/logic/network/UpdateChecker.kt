@@ -35,7 +35,7 @@ object UpdateChecker {
                         ?.groupValues
                         ?.get(1)
                         ?: return null
-                if (!apkUrl.startsWith("https://github.com/Shion6491/Lyrixa/")) return null
+                if (!apkUrl.startsWith("https://github.com/Shion6491/Lyrixa/releases/download/")) return null
                 UpdateInfo(version, apkUrl)
             } finally {
                 client.close()

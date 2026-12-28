@@ -453,7 +453,9 @@ private fun SyllableWord(
             style = textStyle2.copy(shadow = null),
             color =
                 textColor.copy(
-                    alpha = if (isHighlighted) 1f else underTextAlpha
+                    alpha =
+                        textColor.alpha *
+                            if (isHighlighted) 1f else underTextAlpha
                 ),
             modifier =
                 Modifier.padding(horizontal = if (tight || isCjk) 0.dp else 4.dp),
@@ -484,7 +486,7 @@ private fun SyllableWord(
                     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                     .drawWithContent {
                         drawContent()
-                        if (animatedProgress > 0f) {
+                        if (animatedProgress > 0f && size.width > 0f) {
                             val feather = 48.dp.toPx()
                             val x = (size.width + feather) * animatedProgress
                             drawRect(
@@ -513,7 +515,7 @@ private fun SyllableWord(
                 Modifier.matchParentSize()
                     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                     .drawWithContent {
-                        if (animatedProgress > 0f) {
+                        if (animatedProgress > 0f && size.width > 0f) {
                             drawContent()
                             if (animatedProgress < 1f) {
                                 val feather = 48.dp.toPx()

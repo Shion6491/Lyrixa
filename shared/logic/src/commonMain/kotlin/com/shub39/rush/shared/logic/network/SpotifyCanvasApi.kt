@@ -58,9 +58,10 @@ class SpotifyCanvasApi {
         // Two rounds: the second only runs when the first hit a transient
         // failure (timeout / 5xx), not when the service definitively
         // answered "no canvas" (404) for every variant.
+        var pending = attempts
         repeat(2) { round ->
-            var transientFailure = false
-            for ((song, singer, record) in attempts) {
+            val failedTransiently = mutableListOf<Triple<String, String, String?>>()
+            for ((song, singer, record) in pending) {
                 var sawResponse = false
                 val url = providerCall {
                     val response =
@@ -72,17 +73,22 @@ class SpotifyCanvasApi {
                         }
                     sawResponse = true
                     if (!response.status.isSuccess()) {
-                        if (response.status.value >= 500) transientFailure = true
+                        if (response.status.value >= 500) {
+                            failedTransiently += Triple(song, singer, record)
+                        }
                         return@providerCall null
                     }
                     val root = providerJson.parseToJsonElement(response.bodyAsText()).jsonObject
                     val found = root.string("canvasUrl") ?: root.string("url")
                     found?.takeIf { isSpotifyCanvasUrl(it) }
                 }
-                if (!sawResponse) transientFailure = true
+                if (!sawResponse) failedTransiently += Triple(song, singer, record)
                 if (url != null) return url
             }
-            if (!transientFailure || round == 1) return null
+            // Retry only the variants that actually failed transiently,
+            // not the whole pattern list.
+            if (failedTransiently.isEmpty() || round == 1) return null
+            pending = failedTransiently.distinct()
             delay(3_000)
         }
         return null
@@ -90,11 +96,13 @@ class SpotifyCanvasApi {
 
     companion object {
         fun isSpotifyCanvasUrl(url: String): Boolean {
-            if (!url.startsWith("https://")) return false
-            val host = url.removePrefix("https://").substringBefore('/').substringBefore(':')
-            val path = url.substringBefore('?').substringBefore('#')
-            return (host == "scdn.co" || host.endsWith(".scdn.co")) &&
-                path.endsWith(".mp4", ignoreCase = true)
+            // Parse properly: string splitting let
+            // "https://evil.com@scdn.co/a.mp4" pass the host check.
+            val parsed = runCatching { io.ktor.http.Url(url) }.getOrNull() ?: return false
+            val host = parsed.host.lowercase()
+            return parsed.protocol.name == "https" &&
+                (host == "scdn.co" || host.endsWith(".scdn.co")) &&
+                parsed.encodedPath.endsWith(".mp4", ignoreCase = true)
         }
     }
 }

@@ -20,8 +20,10 @@ object UpdateInstaller {
     fun downloadAndInstall(context: Context, url: String): Boolean =
         runCatching { downloadAndInstallInternal(context, url) }.getOrDefault(false)
 
-    private fun downloadAndInstallInternal(context: Context, url: String): Boolean {
-        if (!url.startsWith("https://github.com/Shion6491/Lyrixa/")) return false
+    private fun downloadAndInstallInternal(rawContext: Context, url: String): Boolean {
+        // Application context: the completion receiver must not leak an Activity.
+        val context = rawContext.applicationContext
+        if (!url.startsWith("https://github.com/Shion6491/Lyrixa/releases/download/")) return false
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                 !context.packageManager.canRequestPackageInstalls()
@@ -66,6 +68,28 @@ object UpdateInstaller {
                     val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
                     if (id != downloadId) return
                     runCatching { ctx.unregisterReceiver(this) }
+                    val successful =
+                        runCatching {
+                            manager.query(DownloadManager.Query().setFilterById(downloadId)).use {
+                                cursor ->
+                                cursor.moveToFirst() &&
+                                    cursor.getInt(
+                                        cursor.getColumnIndexOrThrow(
+                                            DownloadManager.COLUMN_STATUS
+                                        )
+                                    ) == DownloadManager.STATUS_SUCCESSFUL
+                            }
+                        }
+                            .getOrDefault(false)
+                    if (!successful || !file.exists()) {
+                        Toast.makeText(
+                                ctx,
+                                "Update download failed. Try again from About.",
+                                Toast.LENGTH_LONG,
+                            )
+                            .show()
+                        return
+                    }
                     val uri =
                         FileProvider.getUriForFile(
                             ctx,
@@ -89,6 +113,10 @@ object UpdateInstaller {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             context.registerReceiver(receiver, filter)
         }
+        // Backstop: never leave the receiver registered forever if the
+        // download is cancelled without a completion broadcast.
+        android.os.Handler(android.os.Looper.getMainLooper())
+            .postDelayed({ runCatching { context.unregisterReceiver(receiver) } }, 10 * 60_000L)
         Toast.makeText(context, "Downloading update...", Toast.LENGTH_SHORT).show()
         return true
     }

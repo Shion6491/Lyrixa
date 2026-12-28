@@ -22,13 +22,35 @@ import android.view.Surface
 import android.view.TextureView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 
 @Composable
 actual fun CanvasVideoBackground(url: String, modifier: Modifier) {
-    val player = remember(url) { MediaPlayer() }
+  // key(url): the AndroidView factory runs once, so without recreating the
+  // whole view per URL the TextureView kept pointing at the first (released)
+  // player and later songs never got a Surface.
+  key(url) {
+    val player = remember { MediaPlayer() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, player) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> runCatching {
+                    if (player.isPlaying) player.pause()
+                }
+                Lifecycle.Event.ON_RESUME -> runCatching { player.start() }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     DisposableEffect(url) {
         player.setOnPreparedListener { it.start() }
@@ -81,4 +103,5 @@ actual fun CanvasVideoBackground(url: String, modifier: Modifier) {
             }
         },
     )
+  }
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.2
+- Fix lock-screen receiver registration flags (Android 14+) and onCreate order
+- Fix Canvas video not rendering after switching songs; pause decoder in background
+- Fix crash opening songs without artwork
+- Fix already-sung line dimming; guard syllable gradient against zero width
+- Update installer: no Activity leak, verify download success, stricter URL check
+- Canvas URL host validation via proper URL parsing; retry only transiently failed variants
+
 ## 2.0.1
 - Remove the experimental artwork-expand transition (back to the vertical slide)
 - Lock screen: no notification banner over the lyrics; service notification is minimal and hidden on the lock screen
