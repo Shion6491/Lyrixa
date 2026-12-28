@@ -300,7 +300,10 @@ fun BoxScope.ApplyLyricsBackground(
             if (canvasUrl != null && (!canvasWifiOnly || rememberIsWifiConnected())) {
                 CanvasVideoBackground(
                     url = canvasUrl,
-                    modifier = Modifier.matchParentSize().scale(1.25f),
+                    modifier =
+                        Modifier.matchParentSize()
+                            .scale(1.25f)
+                            .blur(6.dp, BlurredEdgeTreatment.Unbounded),
                 )
                 // Heavier scrim toward the edges, clearer in the center.
                 Box(

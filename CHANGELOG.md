@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.4
+- Restore the Canvas background blur (removed in 1.3.3 for performance; the look is worth it)
+
 ## 1.3.3
 - Performance: single-layer album-art background, no full-screen Canvas blur, no full-screen shared-element transition, cheaper distant-line blur
 
