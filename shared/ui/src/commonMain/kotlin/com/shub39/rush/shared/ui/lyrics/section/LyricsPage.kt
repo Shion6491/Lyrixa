@@ -917,7 +917,7 @@ private fun LyricsPagePreview() {
                             album = "Sample Album",
                             sourceUrl = "",
                             artUrl = "",
-                            lyrics = (0..100).associateWith { "Line No : $it" }.entries.toList(),
+                            lyrics = (0..100).joinToString("\n") { "Line No : $it" },
                             syncedLyrics = (0..100).map { Lyric(it.toLong(), "Line No : $it") },
                             geniusLyrics = null,
                             ttmlLyrics = null,
@@ -934,11 +934,12 @@ private fun LyricsPagePreview() {
 @Composable
 private fun PipLyrics(state: LyricsPageState, playbackInfo: PlaybackInfo) {
     val song = (state.lyricsState as? LyricsState.Loaded)?.song
+    val ttml = song?.ttmlLyrics
+    val synced = song?.syncedLyrics
     val lines: List<Pair<Long, String>> =
         when {
-            song?.ttmlLyrics != null ->
-                song.ttmlLyrics.map { (it.startTime * 1000).toLong() to it.text }
-            song?.syncedLyrics != null -> song.syncedLyrics.map { it.time to it.text }
+            ttml != null -> ttml.map { (it.startTime * 1000).toLong() to it.text }
+            synced != null -> synced.map { it.time to it.text }
             else -> emptyList()
         }
     val current =
