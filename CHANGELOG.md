@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.7
+- Fix lock screen lyrics turning the display back on after pressing power (battery drain)
+
 ## 2.0.6
 - Restore bundled Genius token so Genius works in release builds again
 

@@ -82,7 +82,14 @@ class LockScreenService : Service() {
             object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
                     when (intent.action) {
-                        Intent.ACTION_SCREEN_OFF -> maybeShow()
+                        Intent.ACTION_SCREEN_OFF -> {
+                            // Never relaunch on screen-off: the full-screen
+                            // intent would turn the display back on after the
+                            // user pressed power to sleep, draining battery.
+                            // Lyrics reappear on the next manual screen-on.
+                            getSystemService(NotificationManager::class.java)
+                                .cancel(NOTIFICATION_FULL_SCREEN)
+                        }
                         Intent.ACTION_SCREEN_ON -> {
                             val keyguard = getSystemService(KeyguardManager::class.java)
                             if (keyguard?.isKeyguardLocked == true) maybeShow()
@@ -109,6 +116,8 @@ class LockScreenService : Service() {
     }
 
     private fun maybeShow() {
+        val power = getSystemService(android.os.PowerManager::class.java)
+        if (power?.isInteractive != true) return
         val speed = MediaListener.playbackSpeedFlow.replayCache.firstOrNull() ?: 0f
         if (speed == 0f) return
         val intent =
