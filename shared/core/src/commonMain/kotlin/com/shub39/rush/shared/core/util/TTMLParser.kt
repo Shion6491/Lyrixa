@@ -99,7 +99,7 @@ object TTMLParser {
             if (charsSoFar < totalChars / 3 || charsSoFar > totalChars * 2 / 3) continue
             val gap = words[i + 1].startTime - words[i].endTime
             val particleBonus =
-                if (words[i].text.lastOrNull() in "はがをにへともでや、。") 0.35 else 0.0
+                if (words[i].text.lastOrNull()?.let { it in "はがをにへともでや、。" } == true) 0.35 else 0.0
             val balanceBonus = -kotlin.math.abs(charsSoFar - totalChars / 2) * 0.01
             val score = gap + particleBonus + balanceBonus
             if (score > bestScore) {
