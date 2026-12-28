@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.5
+- Fix selected font showing as a misaligned ghost behind the default font in syllable lyrics: all layers now use the selected font, expressive mode varies weight only
+- Fix missing artwork never being fetched for songs that already have syllable lyrics; artwork search now tries metadata variants
+- Canvas lookup now tries the latin name in parentheses (e.g. "前島麻由 (Mayu Maeshima)") and retries once after transient failures
+
 ## 1.2.4
 - Fix Japanese (CJK) syllable lyrics wrapping early and overlapping: no per-syllable padding for CJK, spacing between wrapped rows, gentler line scaling
 

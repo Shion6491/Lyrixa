@@ -190,17 +190,25 @@ class SessionController(
      * background and swaps it in when found, so syllable sync applies by
      * default even for songs saved before it existed.
      */
-    fun ensureSyllableLyrics(id: Long, title: String, artist: String, album: String?) {
+    private val artworkCheckedIds = mutableSetOf<Long>()
+
+    /** Fills in missing artwork; runs whether or not syllable lyrics exist. */
+    fun ensureArtwork(id: Long, title: String, artist: String) {
+        if (id in artworkCheckedIds) return
+        artworkCheckedIds += id
         scope.launch {
-            if (_state.value.song?.artUrl.isNullOrBlank()) {
-                repo.ensureArtwork(id, title, artist)?.let { artUrl ->
-                    if (_state.value.song?.id == id) {
-                        _state.update { current ->
-                            current.copy(song = current.song?.copy(artUrl = artUrl))
-                        }
+            repo.ensureArtwork(id, title, artist)?.let { artUrl ->
+                if (_state.value.song?.id == id) {
+                    _state.update { current ->
+                        current.copy(song = current.song?.copy(artUrl = artUrl))
                     }
                 }
             }
+        }
+    }
+
+    fun ensureSyllableLyrics(id: Long, title: String, artist: String, album: String?) {
+        scope.launch {
             val found = repo.ensureSyllableLyrics(id, title, artist, album)
             if (!found) return@launch
             if (_state.value.song?.id != id) return@launch

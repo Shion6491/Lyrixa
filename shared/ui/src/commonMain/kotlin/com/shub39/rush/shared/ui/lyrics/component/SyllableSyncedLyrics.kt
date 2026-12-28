@@ -74,7 +74,6 @@ import com.shub39.rush.shared.ui.lyrics.PlaybackInfo
 import com.shub39.rush.shared.ui.lyrics.TextPrefs
 import com.shub39.rush.shared.ui.lyrics.calculateLineProgress
 import com.shub39.rush.shared.ui.lyrics.toTransformOrigin
-import com.shub39.rush.shared.ui.theme.appleLikeFont
 import com.shub39.rush.shared.ui.theme.flexFontEmphasis
 import com.shub39.rush.shared.ui.toAlignment
 import com.shub39.rush.shared.ui.toArrangement
@@ -411,19 +410,23 @@ private fun SyllableWord(
             lineHeight = maxOf(textPrefs.lineHeight, textPrefs.fontSize * 1.3f).sp,
             textAlign = textPrefs.lyricsAlignment.toTextAlignment(),
         )
-    val font1 = appleLikeFont(fontWeight = 300)
+    // Every layer must use the same font family (the one selected in
+    // settings, via typography). Overriding only some layers with Inter
+    // left the selected font showing through as a misaligned ghost behind
+    // the default font. Expressive mode now varies weight only.
     val textStyle1 =
         remember(baseTextStyle, expressiveSyllables) {
-            if (expressiveSyllables) {
-                baseTextStyle.copy(fontFamily = font1)
-            } else baseTextStyle
+            baseTextStyle.copy(
+                shadow = null,
+                fontWeight =
+                    if (expressiveSyllables) FontWeight.Light else baseTextStyle.fontWeight,
+            )
         }
-    val font2 = appleLikeFont(fontWeight = maxWordWeight)
     val textStyle2 =
-        remember(textStyle1, maxWordWidth, maxWordWeight, expressiveSyllables) {
+        remember(baseTextStyle, maxWordWeight, expressiveSyllables) {
             if (expressiveSyllables) {
-                textStyle1.copy(fontFamily = font2)
-            } else textStyle1
+                baseTextStyle.copy(fontWeight = FontWeight(maxWordWeight))
+            } else baseTextStyle
         }
 
     // CJK syllables carry no spaces between them; the per-word padding that
@@ -446,7 +449,11 @@ private fun SyllableWord(
             }
     ) {
         // skeleton
-        Text(text = word.text, style = textStyle2, modifier = Modifier.alpha(0f))
+        Text(
+                text = word.text,
+                style = textStyle2.copy(shadow = null),
+                modifier = Modifier.alpha(0f),
+            )
 
         Box(
             modifier =

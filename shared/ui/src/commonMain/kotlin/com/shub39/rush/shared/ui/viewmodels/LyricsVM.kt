@@ -344,8 +344,17 @@ class LyricsVM(
         viewModelScope.launch(Dispatchers.Default) {
             sessionController.state
                 .map { it.song }
-                .distinctUntilChangedBy { it?.id to (it?.ttmlLyrics == null) }
+                .distinctUntilChangedBy {
+                    Triple(it?.id, it?.ttmlLyrics == null, it?.artUrl.isNullOrBlank())
+                }
                 .collect { song ->
+                    if (song != null && song.artUrl.isNullOrBlank()) {
+                        sessionController.ensureArtwork(
+                            id = song.id,
+                            title = song.title,
+                            artist = song.artists,
+                        )
+                    }
                     if (song != null && song.ttmlLyrics == null) {
                         sessionController.ensureSyllableLyrics(
                             id = song.id,

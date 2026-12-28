@@ -1018,18 +1018,56 @@ class LyricsProviders(
     /** Album artwork via the iTunes Search API, for candidates without art. */
     private val artworkClient by lazy { providerHttpClient() }
 
-    suspend fun searchArtwork(title: String, artist: String): String? = providerCall {
-        val client = artworkClient
-        val response = client.get("https://itunes.apple.com/search") {
-            header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
-            parameter("term", "$artist $title")
-            parameter("entity", "song")
-            parameter("limit", "1")
+    suspend fun searchArtwork(title: String, artist: String): String? {
+        // Try looser metadata variants; a single exact query misses often
+        // for Japanese titles / parenthetical artist names. Among the
+        // results prefer one whose title/artist actually match.
+        val parenthetical =
+            Regex("\\(([^)]+)\)").find(artist)?.groupValues?.get(1)?.trim()
+        val terms =
+            listOf(
+                    "$artist $title",
+                    "${getMainArtist(artist)} ${getMainTitle(title)}",
+                    parenthetical?.let { "$it ${getMainTitle(title)}" },
+                    getMainTitle(title),
+                )
+                .filterNotNull()
+                .distinct()
+        for (term in terms) {
+            val art = providerCall {
+                val response = artworkClient.get("https://itunes.apple.com/search") {
+                    header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                    parameter("term", term)
+                    parameter("entity", "song")
+                    parameter("limit", "5")
+                }
+                if (!response.status.isSuccess()) return@providerCall null
+                val results =
+                    providerJson.parseToJsonElement(response.bodyAsText()).jsonObject
+                        .array("results")
+                        ?.filterIsInstance<JsonObject>()
+                        .orEmpty()
+                val match =
+                    results.firstOrNull {
+                        LyricsFormat.matches(
+                            title,
+                            artist,
+                            it.string("trackName"),
+                            it.string("artistName"),
+                        ) ||
+                            (parenthetical != null &&
+                                LyricsFormat.matches(
+                                    title,
+                                    parenthetical,
+                                    it.string("trackName"),
+                                    it.string("artistName"),
+                                ))
+                    } ?: results.firstOrNull()
+                match?.string("artworkUrl100")?.replace("100x100", "600x600")
+            }
+            if (art != null) return art
         }
-        if (!response.status.isSuccess()) return@providerCall null
-        val first = providerJson.parseToJsonElement(response.bodyAsText()).jsonObject
-            .array("results")?.firstOrNull() as? JsonObject ?: return@providerCall null
-        first.string("artworkUrl100")?.replace("100x100", "600x600")
+        return null
     }
 
     /** One result per provider that has a match, preferred first (for corrections UI). */
