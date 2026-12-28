@@ -118,19 +118,47 @@ object LyricsFormat {
     private val qrcWord = Regex("""\((\d+),(\d+)\)""")
     private val tagRegex = Regex("""<[^>]+>""")
 
+    /**
+     * Normalizes for matching: lowercase, full-width to half-width,
+     * katakana folded to hiragana, punctuation and spaces dropped.
+     * Japanese metadata varies a lot between services (ヨルシカ vs よるしか,
+     * full-width Latin, wave dashes), and strict comparison was the main
+     * cause of missed matches for Japanese songs.
+     */
     fun normalize(value: String): String =
-        value.lowercase().filter { it.isLetterOrDigit() }
+        value
+            .lowercase()
+            .map { c ->
+                when {
+                    c in '\uFF01'..'\uFF5E' -> (c.code - 0xFEE0).toChar()
+                    c in '\u30A1'..'\u30F6' -> (c.code - 0x60).toChar()
+                    else -> c
+                }
+            }
+            .filter { it.isLetterOrDigit() }
+            .joinToString("")
 
     /** Loose title/artist match used to reject wrong-song results from search APIs. */
     fun matches(wantedTitle: String, wantedArtist: String, title: String?, artist: String?): Boolean {
         if (title.isNullOrBlank() || artist.isNullOrBlank()) return false
         val wt = normalize(getMainTitle(wantedTitle))
-        val wa = normalize(getMainArtist(wantedArtist))
         val t = normalize(getMainTitle(title))
         val a = normalize(artist)
-        if (wt.isEmpty() || wa.isEmpty()) return false
+        if (wt.isEmpty() || t.isEmpty() || a.isEmpty()) return false
         val titleOk = t == wt || t.contains(wt) || wt.contains(t)
-        val artistOk = a.contains(wa) || wa.contains(a)
+        // Try the main artist and any parenthetical alias, e.g.
+        // "前島麻由 (Mayu Maeshima)" should match either spelling.
+        val aliases =
+            listOf(getMainArtist(wantedArtist)) +
+                Regex("""\(([^)]+)\)""")
+                    .findAll(wantedArtist)
+                    .map { it.groupValues[1] }
+                    .toList()
+        val artistOk =
+            aliases.any { alias ->
+                val wa = normalize(alias)
+                wa.isNotEmpty() && (a.contains(wa) || wa.contains(a))
+            }
         return titleOk && artistOk
     }
 
@@ -1123,9 +1151,12 @@ class LyricsProviders(
     private val artworkClient by lazy { providerHttpClient() }
 
     suspend fun searchArtwork(title: String, artist: String): String? {
-        // Try looser metadata variants; a single exact query misses often
-        // for Japanese titles / parenthetical artist names. Among the
-        // results prefer one whose title/artist actually match.
+        // Artwork comes from the iTunes Search API. Its catalog is full of
+        // karaoke / instrumental / tribute versions of Japanese songs, and
+        // artist names often differ in script (Yorushika vs ヨルシカ), so
+        // results are scored instead of taking the first hit: banned
+        // version markers are rejected outright, exact title+artist wins,
+        // and an exact-title non-karaoke result is the last resort.
         val parenthetical =
             Regex("""\(([^)]+)\)""").find(artist)?.groupValues?.get(1)?.trim()
         val terms =
@@ -1133,17 +1164,35 @@ class LyricsProviders(
                     "$artist $title",
                     "${getMainArtist(artist)} ${getMainTitle(title)}",
                     parenthetical?.let { "$it ${getMainTitle(title)}" },
+                    "${getMainTitle(title)} ${getMainArtist(artist)}",
                     getMainTitle(title),
                 )
                 .filterNotNull()
                 .distinct()
+        val banned =
+            listOf(
+                "karaoke", "カラオケ", "ガイド", "guide melody", "no guide",
+                "instrumental", "インスト", "オルゴール", "music box",
+                "tribute", "トリビュート", "originally performed",
+                "piano ver", "cover", "カバー", "uta-cha", "manekineko",
+            )
+        fun isBanned(result: JsonObject): Boolean {
+            val haystack =
+                listOf("trackName", "artistName", "collectionName")
+                    .joinToString(" ") { result.string(it).orEmpty() }
+                    .lowercase()
+            val wanted = "$title $artist".lowercase()
+            return banned.any { it in haystack && it !in wanted }
+        }
+        var exactTitleFallback: String? = null
         for (term in terms) {
             val art = providerCall {
                 val response = artworkClient.get("https://itunes.apple.com/search") {
                     header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
                     parameter("term", term)
                     parameter("entity", "song")
-                    parameter("limit", "5")
+                    parameter("limit", "25")
+                    parameter("country", "JP")
                 }
                 if (!response.status.isSuccess()) return@providerCall null
                 val results =
@@ -1151,6 +1200,7 @@ class LyricsProviders(
                         .array("results")
                         ?.filterIsInstance<JsonObject>()
                         .orEmpty()
+                        .filterNot { isBanned(it) }
                 val match =
                     results.firstOrNull {
                         LyricsFormat.matches(
@@ -1158,20 +1208,24 @@ class LyricsProviders(
                             artist,
                             it.string("trackName"),
                             it.string("artistName"),
-                        ) ||
-                            (parenthetical != null &&
-                                LyricsFormat.matches(
-                                    title,
-                                    parenthetical,
-                                    it.string("trackName"),
-                                    it.string("artistName"),
-                                ))
-                    } ?: results.firstOrNull()
+                        )
+                    }
+                if (match == null && exactTitleFallback == null) {
+                    exactTitleFallback =
+                        results
+                            .firstOrNull {
+                                LyricsFormat.normalize(
+                                    getMainTitle(it.string("trackName").orEmpty())
+                                ) == LyricsFormat.normalize(getMainTitle(title))
+                            }
+                            ?.string("artworkUrl100")
+                            ?.replace("100x100", "600x600")
+                }
                 match?.string("artworkUrl100")?.replace("100x100", "600x600")
             }
             if (art != null) return art
         }
-        return vocaDb.searchArtwork(title, artist)
+        return exactTitleFallback ?: vocaDb.searchArtwork(title, artist)
     }
 
     /** One result per provider that has a match, preferred first (for corrections UI). */

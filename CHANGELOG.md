@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.8
+- Artwork search no longer falls back to the first iTunes result (which was often a karaoke version for Japanese songs); karaoke/instrumental/tribute results are rejected and matches are scored
+- Japanese title/artist matching folds katakana to hiragana and full-width to half-width, and tries parenthetical artist aliases
+
 ## 1.2.7
 - Romanization languages are now selectable in customisation (Japanese, Korean, Chinese, Hindi, Punjabi, Russian, Ukrainian, Serbian, Bulgarian, Belarusian, Kyrgyz, Macedonian)
 - The app now checks for updates on launch (at most every 6 hours) and posts a notification when a new version is available
