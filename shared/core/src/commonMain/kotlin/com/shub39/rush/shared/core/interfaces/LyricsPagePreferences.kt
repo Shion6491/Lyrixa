@@ -20,6 +20,7 @@ import com.shub39.rush.shared.core.dataclasses.LyricsPrefs
 import com.shub39.rush.shared.core.enums.CardColors
 import com.shub39.rush.shared.core.enums.LyricsAlignment
 import com.shub39.rush.shared.core.enums.LyricsBackground
+import com.shub39.rush.shared.core.enums.RomanizationLanguage
 import com.shub39.rush.shared.core.enums.Sources
 import kotlinx.coroutines.flow.Flow
 
@@ -83,6 +84,10 @@ interface LyricsPagePreferences {
     fun getRomanizationEnabledFlow(): Flow<Boolean>
 
     suspend fun updateRomanizationEnabled(enabled: Boolean)
+
+    fun getRomanizationLanguagesFlow(): Flow<Set<RomanizationLanguage>>
+
+    suspend fun updateRomanizationLanguages(languages: Set<RomanizationLanguage>)
 
     fun getHideUIFlow(): Flow<Boolean>
 

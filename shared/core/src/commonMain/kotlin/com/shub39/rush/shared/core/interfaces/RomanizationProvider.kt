@@ -17,5 +17,5 @@
 package com.shub39.rush.shared.core.interfaces
 
 interface RomanizationProvider {
-    suspend fun romanize(text: String): String?
+    suspend fun romanize(text: String, languages: List<String>): String?
 }

@@ -21,5 +21,5 @@ import org.koin.core.annotation.Single
 
 @Single(binds = [RomanizationProvider::class])
 expect class RomanizationProviderImpl : RomanizationProvider {
-    override suspend fun romanize(text: String): String?
+    override suspend fun romanize(text: String, languages: List<String>): String?
 }

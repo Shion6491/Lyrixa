@@ -17,7 +17,9 @@
 package com.shub39.rush
 
 import android.Manifest
+import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -33,6 +35,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.ComposeRuntimeFlags
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ExperimentalComposeApi
+import androidx.core.app.NotificationCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import coil3.ImageLoader
@@ -152,6 +155,7 @@ class MainActivity : ComponentActivity() {
 
         rushController.start()
         observeLockScreenAuto()
+        checkForUpdateNotification()
 
         setContent {
             val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
@@ -163,6 +167,73 @@ class MainActivity : ComponentActivity() {
             ) {
                 App()
             }
+        }
+    }
+
+    /**
+     * Checks GitHub Releases at most every 6 hours and posts a notification
+     * when a newer version exists. Each version is notified only once;
+     * tapping opens the APK download.
+     */
+    private fun checkForUpdateNotification() {
+        val prefs = getSharedPreferences("update_check", MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong("last_check", 0L) < 6 * 60 * 60 * 1000L) return
+        prefs.edit().putLong("last_check", now).apply()
+        lifecycleScope.launch {
+            val info =
+                com.shub39.rush.shared.logic.network.UpdateChecker.checkLatest()
+                    ?: return@launch
+            val current =
+                runCatching {
+                    packageManager.getPackageInfo(packageName, 0).versionName
+                }
+                    .getOrNull()
+                    ?: return@launch
+            if (!com.shub39.rush.shared.logic.network.UpdateChecker.isNewer(info.version, current)) {
+                return@launch
+            }
+            if (prefs.getString("notified_version", null) == info.version) return@launch
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED
+            ) {
+                if (!prefs.getBoolean("permission_asked", false)) {
+                    prefs.edit().putBoolean("permission_asked", true).apply()
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4204)
+                }
+                return@launch
+            }
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    "lyrixa_updates",
+                    "Lyrixa updates",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                )
+            )
+            val intent =
+                Intent(Intent.ACTION_VIEW, Uri.parse(info.apkUrl)).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            val pending =
+                PendingIntent.getActivity(
+                    this@MainActivity,
+                    4205,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+            val notification =
+                NotificationCompat.Builder(this@MainActivity, "lyrixa_updates")
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle("Lyrixa ${info.version} is available")
+                    .setContentText("Tap to download the update")
+                    .setContentIntent(pending)
+                    .setAutoCancel(true)
+                    .build()
+            manager.notify(4205, notification)
+            prefs.edit().putString("notified_version", info.version).apply()
         }
     }
 

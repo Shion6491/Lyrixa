@@ -129,6 +129,11 @@ class LyricsVM(
             is LyricsPageAction.OnRomanizationToggle ->
                 viewModelScope.launch { lyricsPrefs.updateRomanizationEnabled(action.enabled) }
 
+            is LyricsPageAction.OnRomanizationLanguagesChange ->
+                viewModelScope.launch {
+                    lyricsPrefs.updateRomanizationLanguages(action.languages)
+                }
+
             is LyricsPageAction.OnChangeLyricsBackground ->
                 viewModelScope.launch { lyricsPrefs.updateLyricsBackground(action.background) }
 
@@ -279,37 +284,44 @@ class LyricsVM(
             combine(
                     sessionController.state.map { it.song },
                     lyricsPrefs.getRomanizationEnabledFlow(),
-                    ::Pair,
+                    lyricsPrefs.getRomanizationLanguagesFlow(),
+                    ::Triple,
                 )
                 .distinctUntilChanged()
-                .collectLatest { (song, enabled) ->
+                .collectLatest { (song, enabled, languages) ->
                     if (!enabled || song == null) {
                         romanized.value = RomanizedLyrics()
                         return@collectLatest
                     }
 
-                    romanized.value = song.toRomanizedLyrics()
+                    val names =
+                        languages.ifEmpty {
+                            com.shub39.rush.shared.core.enums.RomanizationLanguage.entries
+                                .toSet()
+                        }
+                            .map { it.displayName }
+                    romanized.value = song.toRomanizedLyrics(names)
                 }
         }
     }
 
-    private suspend fun SongUi.toRomanizedLyrics() =
+    private suspend fun SongUi.toRomanizedLyrics(languages: List<String>) =
         RomanizedLyrics(
             plain =
                 lyrics.associate { entry ->
-                    entry.key to (romanization.romanize(entry.value) ?: "")
+                    entry.key to (romanization.romanize(entry.value, languages) ?: "")
                 },
             genius =
                 geniusLyrics?.associate { entry ->
-                    entry.key to (romanization.romanize(entry.value) ?: "")
+                    entry.key to (romanization.romanize(entry.value, languages) ?: "")
                 } ?: emptyMap(),
             synced =
                 syncedLyrics?.associate { lyric ->
-                    lyric.time to (romanization.romanize(lyric.text) ?: "")
+                    lyric.time to (romanization.romanize(lyric.text, languages) ?: "")
                 } ?: emptyMap(),
             ttml =
                 ttmlLyrics?.associate { line ->
-                    line.startTime to (romanization.romanize(line.text) ?: "")
+                    line.startTime to (romanization.romanize(line.text, languages) ?: "")
                 } ?: emptyMap(),
         )
 

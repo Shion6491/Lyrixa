@@ -19,6 +19,7 @@ package com.shub39.rush.shared.core.dataclasses
 import com.shub39.rush.shared.core.enums.CardColors
 import com.shub39.rush.shared.core.enums.LyricsAlignment
 import com.shub39.rush.shared.core.enums.LyricsBackground
+import com.shub39.rush.shared.core.enums.RomanizationLanguage
 import com.shub39.rush.shared.core.enums.Sources
 
 /**
@@ -41,6 +42,8 @@ data class LyricsPrefs(
     val cardContent: Int = 0xFFFFFFFF.toInt(),
     val fullscreen: Boolean = false,
     val romanizationEnabled: Boolean = false,
+    /** Languages to romanize; empty means all supported languages. */
+    val romanizationLanguages: Set<RomanizationLanguage> = emptySet(),
     val hideUI: Boolean = false,
     val fitToScreen: Boolean = false,
     /** Positive values show synced lyrics earlier, in milliseconds. */

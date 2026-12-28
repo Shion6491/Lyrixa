@@ -18,10 +18,13 @@ package com.shub39.rush.shared.ui.lyrics.component.customisation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +50,7 @@ import rush.shared.ui.generated.resources.others
 import rush.shared.ui.generated.resources.romanization
 import rush.shared.ui.generated.resources.romanization_desc
 
+@OptIn(ExperimentalLayoutApi::class)
 actual fun LazyListScope.otherOptions(
     state: LyricsPageState,
     onAction: (LyricsPageAction) -> Unit,
@@ -98,6 +102,36 @@ actual fun LazyListScope.otherOptions(
                     )
                 },
             )
+
+            if (state.romanizationEnabled) {
+                // Which languages to romanize; empty selection means all.
+                val selected =
+                    state.romanizationLanguages.ifEmpty {
+                        com.shub39.rush.shared.core.enums.RomanizationLanguage.entries.toSet()
+                    }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                ) {
+                    com.shub39.rush.shared.core.enums.RomanizationLanguage.entries.forEach {
+                        language ->
+                        FilterChip(
+                            selected = language in selected,
+                            onClick = {
+                                val next =
+                                    if (language in selected) selected - language
+                                    else selected + language
+                                if (next.isNotEmpty()) {
+                                    onAction(
+                                        LyricsPageAction.OnRomanizationLanguagesChange(next)
+                                    )
+                                }
+                            },
+                            label = { Text(text = language.displayName) },
+                        )
+                    }
+                }
+            }
         }
     }
 }

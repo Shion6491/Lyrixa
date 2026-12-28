@@ -82,6 +82,10 @@ sealed interface LyricsPageAction {
 
     data class OnRomanizationToggle(val enabled: Boolean) : LyricsPageAction
 
+    data class OnRomanizationLanguagesChange(
+        val languages: Set<com.shub39.rush.shared.core.enums.RomanizationLanguage>
+    ) : LyricsPageAction
+
     data class OnHideUIToggle(val enabled: Boolean) : LyricsPageAction
 
     data class OnFitToScreenToggle(val enabled: Boolean) : LyricsPageAction

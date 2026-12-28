@@ -56,6 +56,7 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
         private val blurSynced = booleanPreferencesKey("blur_synced")
         private val expressiveSyllables = booleanPreferencesKey("expressive_syllables")
         private val romanizationEnabled = booleanPreferencesKey("romanization_enabled")
+        private val romanizationLanguages = stringSetPreferencesKey("romanization_languages")
         private val hideUI = booleanPreferencesKey("hide_ui")
         private val fitToScreen = booleanPreferencesKey("fit_to_screen")
         private val lyricsOffsetMs = intPreferencesKey("lyrics_offset_ms")
@@ -97,6 +98,13 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
                     cardContent = prefs[cardContent] ?: Color.White.toArgb(),
                     fullscreen = prefs[fullscreen] == true,
                     romanizationEnabled = prefs[romanizationEnabled] ?: false,
+                    romanizationLanguages =
+                        prefs[romanizationLanguages]
+                            ?.mapNotNull {
+                                valueOfOrNull<com.shub39.rush.shared.core.enums.RomanizationLanguage>(it)
+                            }
+                            ?.toSet()
+                            ?: emptySet(),
                     hideUI = prefs[hideUI] ?: false,
                     fitToScreen = prefs[fitToScreen] ?: false,
                     lyricsOffsetMs = (prefs[lyricsOffsetMs] ?: 0).coerceIn(-2000, 2000),
@@ -149,6 +157,23 @@ class LyricsPagePreferencesImpl(private val dataStore: DataStore<Preferences>) :
 
     override suspend fun updateRomanizationEnabled(enabled: Boolean) {
         dataStore.edit { it[romanizationEnabled] = enabled }
+    }
+
+    override fun getRomanizationLanguagesFlow():
+        Flow<Set<com.shub39.rush.shared.core.enums.RomanizationLanguage>> =
+        dataStore.data.map { prefs ->
+            prefs[romanizationLanguages]
+                ?.mapNotNull {
+                    valueOfOrNull<com.shub39.rush.shared.core.enums.RomanizationLanguage>(it)
+                }
+                ?.toSet()
+                ?: emptySet()
+        }
+
+    override suspend fun updateRomanizationLanguages(
+        languages: Set<com.shub39.rush.shared.core.enums.RomanizationLanguage>
+    ) {
+        dataStore.edit { it[romanizationLanguages] = languages.map { l -> l.name }.toSet() }
     }
 
     override fun getHideUIFlow(): Flow<Boolean> = dataStore.data.map { it[hideUI] ?: false }

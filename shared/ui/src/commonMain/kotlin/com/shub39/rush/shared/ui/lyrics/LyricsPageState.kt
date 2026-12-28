@@ -122,6 +122,9 @@ data class LyricsPageState(
     val romanizationEnabled: Boolean
         get() = prefs.romanizationEnabled
 
+    val romanizationLanguages: Set<com.shub39.rush.shared.core.enums.RomanizationLanguage>
+        get() = prefs.romanizationLanguages
+
     val hideUI: Boolean
         get() = prefs.hideUI
 

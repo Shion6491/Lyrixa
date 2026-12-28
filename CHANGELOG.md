@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.7
+- Romanization languages are now selectable in customisation (Japanese, Korean, Chinese, Hindi, Punjabi, Russian, Ukrainian, Serbian, Bulgarian, Belarusian, Kyrgyz, Macedonian)
+- The app now checks for updates on launch (at most every 6 hours) and posts a notification when a new version is available
+
 ## 1.2.6
 - Add VocaDB as a lyrics provider (plain lyrics, original Japanese preferred) and as an artwork fallback via PV thumbnails
 - Includes the 1.2.5 font ghost, artwork and Canvas fetch fixes (that build failed on a regex escape)
