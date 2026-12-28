@@ -30,4 +30,5 @@ enum class Sources(val displayName: String) {
     KUGOU("Kugou"),
     QQ_MUSIC("QQ Music"),
     PETIT_LYRICS("PetitLyrics"),
+    VOCADB("VocaDB"),
 }

@@ -44,7 +44,7 @@ class SpotifyCanvasApi {
         // "前島麻由 (Mayu Maeshima)" style metadata: Spotify usually lists
         // the latin name, so try the parenthetical as an artist variant too.
         val parenthetical =
-            Regex("\\(([^)]+)\)").find(artist)?.groupValues?.get(1)?.trim()
+            Regex("""\(([^)]+)\)""").find(artist)?.groupValues?.get(1)?.trim()
         val attempts =
             listOf(
                     Triple(title, artist, album),

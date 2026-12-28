@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.6
+- Add VocaDB as a lyrics provider (plain lyrics, original Japanese preferred) and as an artwork fallback via PV thumbnails
+- Includes the 1.2.5 font ghost, artwork and Canvas fetch fixes (that build failed on a regex escape)
+
 ## 1.2.5
 - Fix selected font showing as a misaligned ghost behind the default font in syllable lyrics: all layers now use the selected font, expressive mode varies weight only
 - Fix missing artwork never being fetched for songs that already have syllable lyrics; artwork search now tries metadata variants
