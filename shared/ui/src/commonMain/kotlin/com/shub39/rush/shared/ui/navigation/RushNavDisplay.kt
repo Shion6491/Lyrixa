@@ -149,7 +149,7 @@ fun RushNavDisplay(
 
                             entry<Routes.Lyrics.LyricsRoot>(
                                 metadata =
-                                    ListDetailScene.detailPane() + verticalTransitionMetadata()
+                                    ListDetailScene.detailPane() + artworkExpandTransitionMetadata()
                             ) {
                                 CompositionLocalProvider(
                                     LocalAnimatedVisibilityScope provides

@@ -270,7 +270,7 @@ fun LyricsPageContent(
                 }
         ) {
             Card(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().rushSharedBounds("lyrics_card_container"),
                 colors =
                     CardDefaults.cardColors(
                         containerColor = cardBackground,
@@ -280,7 +280,7 @@ fun LyricsPageContent(
             ) {
                 AnimatedContent(
                     targetState = state.lyricsState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().rushSharedBounds("lyrics_card_container"),
                     contentAlignment = Alignment.Center,
                 ) { lyricsState ->
                     when (lyricsState) {

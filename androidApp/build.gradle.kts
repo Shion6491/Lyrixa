@@ -23,8 +23,8 @@ plugins {
 }
 
 val appName = "Lyrixa"
-val appVersionName = "1.3.4"
-val appVersionCode = 10304
+val appVersionName = "2.0.0"
+val appVersionCode = 20000
 
 val gitHash = execute("git", "rev-parse", "HEAD").take(7)
 

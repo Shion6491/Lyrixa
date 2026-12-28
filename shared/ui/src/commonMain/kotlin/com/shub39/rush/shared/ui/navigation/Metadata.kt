@@ -20,6 +20,10 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
@@ -58,5 +62,49 @@ fun horizontalTransitionMetadata(durationMillis: Int = 500): Map<String, Any> = 
     put(NavDisplay.PredictivePopTransitionKey) {
         EnterTransition.None togetherWith
             slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(durationMillis))
+    }
+}
+
+/**
+ * Experimental: the lyrics screen grows out of the artwork / mini player
+ * area at the bottom, like Spotify's now-playing expansion, instead of
+ * sliding up as a sheet. Scale + fade anchored to the bottom center,
+ * combined with the shared artwork/title bounds.
+ */
+fun artworkExpandTransitionMetadata(durationMillis: Int = 550): Map<String, Any> = metadata {
+    put(NavDisplay.TransitionKey) {
+        (scaleIn(
+            initialScale = 0.82f,
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.92f),
+            animationSpec = tween(durationMillis),
+        ) + fadeIn(animationSpec = tween(durationMillis)) +
+            slideInVertically(
+                initialOffsetY = { it / 6 },
+                animationSpec = tween(durationMillis),
+            )) togetherWith ExitTransition.KeepUntilTransitionsFinished
+    }
+    put(NavDisplay.PopTransitionKey) {
+        EnterTransition.None togetherWith
+            (scaleOut(
+                targetScale = 0.82f,
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.92f),
+                animationSpec = tween(durationMillis),
+            ) + fadeOut(animationSpec = tween(durationMillis)) +
+                slideOutVertically(
+                    targetOffsetY = { it / 6 },
+                    animationSpec = tween(durationMillis),
+                ))
+    }
+    put(NavDisplay.PredictivePopTransitionKey) {
+        EnterTransition.None togetherWith
+            (scaleOut(
+                targetScale = 0.82f,
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.92f),
+                animationSpec = tween(durationMillis),
+            ) + fadeOut(animationSpec = tween(durationMillis)) +
+                slideOutVertically(
+                    targetOffsetY = { it / 6 },
+                    animationSpec = tween(durationMillis),
+                ))
     }
 }

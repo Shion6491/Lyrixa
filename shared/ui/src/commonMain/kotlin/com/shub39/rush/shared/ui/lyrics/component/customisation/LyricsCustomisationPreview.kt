@@ -123,7 +123,7 @@ fun LyricsCustomisationPreview(
     }
 
     Card(
-        modifier = modifier,
+        modifier = modifier.rushSharedBounds("lyrics_card_container"),
         colors =
             CardDefaults.cardColors(containerColor = cardBackground, contentColor = cardContent),
         shape = RoundedCornerShape(16.dp),

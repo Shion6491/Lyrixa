@@ -276,14 +276,23 @@ fun BoxScope.ApplyLyricsBackground(
 ) {
     when (background) {
         ALBUM_ART -> {
-            // Single blurred layer. Two stacked full-screen blurs looked
-            // slightly richer but cost a lot during screen transitions.
+            // Heavy blur everywhere, then a lightly blurred copy faded in
+            // around the center so the cover art is almost clear there.
+            // (Restored: the glow is worth the transition cost.)
             ArtFromUrl(
                 imageUrl = artUrl,
                 modifier =
                     Modifier.matchParentSize()
                         .scale(1.3f)
-                        .blur(24.dp, BlurredEdgeTreatment.Unbounded),
+                        .blur(36.dp, BlurredEdgeTreatment.Unbounded),
+            )
+            ArtFromUrl(
+                imageUrl = artUrl,
+                modifier =
+                    Modifier.matchParentSize()
+                        .scale(1.3f)
+                        .blur(6.dp, BlurredEdgeTreatment.Unbounded)
+                        .centerFadeMask(),
             )
 
             Box(
@@ -326,7 +335,15 @@ fun BoxScope.ApplyLyricsBackground(
                     modifier =
                         Modifier.matchParentSize()
                             .scale(1.35f)
-                            .blur(24.dp, BlurredEdgeTreatment.Unbounded),
+                            .blur(48.dp, BlurredEdgeTreatment.Unbounded),
+                )
+                ArtFromUrl(
+                    imageUrl = artUrl,
+                    modifier =
+                        Modifier.matchParentSize()
+                            .scale(1.35f)
+                            .blur(6.dp, BlurredEdgeTreatment.Unbounded)
+                            .centerFadeMask(),
                 )
                 Box(
                     modifier =

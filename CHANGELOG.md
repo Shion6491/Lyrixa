@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0
+- Experimental artwork-expand transition: the lyrics screen grows out of the artwork/mini-player area (scale + fade anchored at the bottom, with shared artwork/title bounds), like Spotify now playing
+- Restore transition glow/blur layers and full-screen shared bounds (design over raw transition speed)
+
 ## 1.3.4
 - Restore the Canvas background blur (removed in 1.3.3 for performance; the look is worth it)
 
