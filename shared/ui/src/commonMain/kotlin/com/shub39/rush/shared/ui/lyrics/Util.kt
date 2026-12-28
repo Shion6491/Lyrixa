@@ -72,29 +72,30 @@ fun breakLyrics(lyrics: String): List<Map.Entry<Int, String>> {
 
 fun parseLyrics(lyricsString: String): List<Lyric>? {
     val seenTimes = mutableSetOf<Long>()
+    val regex = Regex("""\[(\d+):(\d+)(?:[.:](\d+))?]""")
 
     return try {
         listOf(Lyric(0, ""))
             .plus(
-                lyricsString.lines().mapNotNull { line ->
-                    val parts = line.split("]")
-                    if (parts.size == 2) {
-                        val time =
-                            parts[0].removePrefix("[").split(":").let { (minutes, seconds) ->
-                                minutes.toLong() * 60 * 1000 + (seconds.toDouble() * 1000).toLong()
-                            }
+                lyricsString.lines().flatMap { line ->
+                    val matches = regex.findAll(line).toList()
+                    val text = line.replace(regex, "").trim()
+                    matches.mapNotNull { match ->
+                        val minutes = match.groupValues[1].toLong()
+                        val seconds = match.groupValues[2].toLong()
+                        val fraction =
+                            match.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
+                        val time = minutes * 60_000 + seconds * 1_000 + fraction
                         if (time in seenTimes) {
                             null
                         } else {
                             seenTimes.add(time)
-                            val text = parts[1]
-                            Lyric(time, text.trim())
+                            Lyric(time, text)
                         }
-                    } else {
-                        null
                     }
                 }
             )
+            .sortedBy { it.time }
     } catch (_: Exception) {
         null
     }
@@ -183,14 +184,8 @@ fun getCardColors(state: LyricsPageState): Pair<Color, Color> {
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "cardBackground",
         )
-    val cardContent by
-        animateColorAsState(
-            // Lyrics text is always white, regardless of extracted colors.
-            targetValue = Color.White,
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            label = "cardContent",
-        )
-    return Pair(cardBackground.copy(alpha = 1f), cardContent.copy(alpha = 1f))
+    // Lyrics text is always white, regardless of extracted colors.
+    return Pair(cardBackground.copy(alpha = 1f), Color.White)
 }
 
 @Composable
@@ -412,7 +407,7 @@ fun BoxScope.ApplyLyricsBackground(
                         0f to cardBackground.copy(alpha = if (blurred) 0.55f else 0f),
                         0.28f to Color.Transparent,
                         0.72f to Color.Transparent,
-                        1f to cardBackground.copy(alpha = 0.65f),
+                        1f to cardBackground.copy(alpha = if (blurred) 0.65f else 0f),
                     )
                 )
     )

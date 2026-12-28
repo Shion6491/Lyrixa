@@ -65,7 +65,7 @@ fun <T> BaseSyncedLyrics(
     var pauseAutoScroll by remember { mutableStateOf(false) }
     val density = LocalDensity.current
 
-    val itemHeights = remember { mutableStateMapOf<Int, Int>() }
+    val itemHeights = remember(items, state.textPrefs.fontSize) { mutableStateMapOf<Int, Int>() }
 
     val lineSpacing =
         remember(state.textPrefs.lineHeight, density) {
@@ -107,7 +107,7 @@ fun <T> BaseSyncedLyrics(
                 }
             if (visible != null) {
                 val delta = (visible.offset - centerOffset).toFloat()
-                if (delta != 0f) {
+                if (kotlin.math.abs(delta) > 1f) {
                     lazyListState.animateScrollBy(
                         value = delta,
                         animationSpec =

@@ -402,7 +402,7 @@ class LyricsVM(
                     }
                     localUiState.update { it.copy(canvasUrl = null) }
                     val url = repo.getSpotifyCanvas(song.title, song.artists, song.album)
-                    if (url != null) { if (canvasCache.size >= 50) canvasCache.remove(canvasCache.keys.first()); canvasCache[key] = url }
+                    if (canvasCache.size >= 50) canvasCache.remove(canvasCache.keys.first()); canvasCache[key] = url
                     localUiState.update { it.copy(canvasUrl = url) }
                 }
         }

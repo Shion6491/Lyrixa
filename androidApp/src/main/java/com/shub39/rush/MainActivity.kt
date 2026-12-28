@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
      */
     private val rushController: RushController by lazy { GlobalContext.get().get() }
 
+    private var notificationPermissionRequested = false
     private var fullScreenSettingsOpened = false
     private var overlaySettingsOpened = false
     private var lockScreenAutoEnabled = false
@@ -65,10 +66,12 @@ class MainActivity : ComponentActivity() {
     private fun checkLockScreenPermissions() {
         if (!lockScreenAutoEnabled) return
         if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !notificationPermissionRequested &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
                     PackageManager.PERMISSION_GRANTED
         ) {
+            notificationPermissionRequested = true
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4203)
             return
         }
@@ -172,7 +175,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Checks GitHub Releases at most every 6 hours and posts a notification
+     * Checks GitHub Releases on every launch and posts a notification
      * when a newer version exists. Each version is notified only once;
      * tapping opens the APK download.
      */

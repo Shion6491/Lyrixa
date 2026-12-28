@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.3
+- Full-width parentheses in artist names for Canvas lookup
+- Syllable fast path runs before any animation state; drop unused width/scale
+- One shared HttpClient for all providers and update checks
+- TTML splitting keeps chorus lines and skips synthesized timings
+- Canvas negative caching (no repeated lookups for songs without Canvas)
+- Update check parses JSON with status check instead of regex
+- Lock screen insets and plain-lyrics fallback; silent full-screen channel
+- Notification permission asked once; vignette fully off in clear mode
+- Duplicate shared-transition key removed; lyric heights reset per song
+- LRC parser handles multiple timestamps per line
+
 ## 2.0.2
 - Fix lock-screen receiver registration flags (Android 14+) and onCreate order
 - Fix Canvas video not rendering after switching songs; pause decoder in background

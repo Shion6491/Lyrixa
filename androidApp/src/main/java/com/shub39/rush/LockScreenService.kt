@@ -58,7 +58,11 @@ class LockScreenService : Service() {
                 CHANNEL_FULL_SCREEN,
                 "Lock screen lyrics (full screen)",
                 NotificationManager.IMPORTANCE_HIGH,
-            ).apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC }
+            ).apply {
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setSound(null, null)
+                enableVibration(false)
+            }
         )
         val notification =
             Notification.Builder(this, CHANNEL_SERVICE)
@@ -68,15 +72,11 @@ class LockScreenService : Service() {
                 .setOngoing(true)
                 .setVisibility(Notification.VISIBILITY_SECRET)
                 .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_SERVICE,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-            )
-        } else {
-            startForeground(NOTIFICATION_SERVICE, notification)
-        }
+        startForeground(
+            NOTIFICATION_SERVICE,
+            notification,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+        )
 
         val screenReceiver =
             object : BroadcastReceiver() {
@@ -158,7 +158,7 @@ class LockScreenService : Service() {
         private const val CHANNEL_SERVICE = "lock_screen_service_v2"
         private const val CHANNEL_FULL_SCREEN = "lock_screen_full_screen"
         private const val NOTIFICATION_SERVICE = 4201
-        private const val NOTIFICATION_FULL_SCREEN = 4202
+        const val NOTIFICATION_FULL_SCREEN = 4202
 
         fun start(context: Context) {
             val intent = Intent(context, LockScreenService::class.java)

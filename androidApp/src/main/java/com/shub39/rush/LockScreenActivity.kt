@@ -53,7 +53,8 @@ class LockScreenActivity : ComponentActivity() {
         // it does not sit as a banner over the lyrics.
         super.onCreate(savedInstanceState)
         runCatching {
-            getSystemService(android.app.NotificationManager::class.java).cancel(4202)
+            getSystemService(android.app.NotificationManager::class.java)
+                .cancel(LockScreenService.NOTIFICATION_FULL_SCREEN)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(
@@ -65,13 +66,8 @@ class LockScreenActivity : ComponentActivity() {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             registerReceiver(unlockReceiver, IntentFilter(Intent.ACTION_USER_PRESENT))
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(false)
-        } else {
-            @Suppress("DEPRECATION")
-            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
-        }
+        setShowWhenLocked(true)
+        setTurnScreenOn(false)
         enableEdgeToEdge()
         setContent {
             val viewModel = koinViewModel<LyricsVM>()

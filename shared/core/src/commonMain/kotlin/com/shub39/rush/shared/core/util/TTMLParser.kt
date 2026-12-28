@@ -89,6 +89,16 @@ object TTMLParser {
                     it in '\u3400'..'\u4DBF' || it in '\uAC00'..'\uD7A3'
             }
         if (cjk < letters.length * 0.7) return listOf(line)
+        // Synthesized words (evenly divided, no real timing) have uniform
+        // durations and zero gaps; splitting those at particles just
+        // chops the line arbitrarily. Only split real word timings.
+        val durations = line.words.map { it.endTime - it.startTime }
+        val gaps =
+            line.words.zipWithNext { a, b -> b.startTime - a.endTime }
+        val uniform =
+            durations.max() - durations.min() < 0.01 &&
+                gaps.all { kotlin.math.abs(it) < 0.01 }
+        if (uniform) return listOf(line)
         val words = line.words
         val totalChars = words.sumOf { it.text.length }
         var bestIndex = -1
@@ -115,7 +125,8 @@ object TTMLParser {
                 text = firstWords.joinToString("") { it.text },
                 words = firstWords,
                 endTime = firstWords.last().endTime,
-                backgroundLines = emptyList(),
+                // Chorus/background lines stay with the first half instead
+                // of being dropped.
             )
         val second =
             line.copy(

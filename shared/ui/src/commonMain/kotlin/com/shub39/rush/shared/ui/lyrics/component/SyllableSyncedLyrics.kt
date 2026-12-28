@@ -266,7 +266,6 @@ fun SyllableLine(
                                 expressiveSyllables = expressiveSyllables,
                                 textColor = textColor,
                                 underTextAlpha = underTextAlpha,
-                                scale = scale,
                                 isCurrentLine = isCurrent,
                             )
                         }
@@ -316,10 +315,39 @@ private fun SyllableWord(
     expressiveSyllables: Boolean,
     textColor: Color,
     underTextAlpha: Float,
-    scale: Float,
     isCurrentLine: Boolean = false,
     tight: Boolean = false,
 ) {
+    if (!isCurrentLine) {
+        // Fast path first, before any animation state is created:
+        // non-current lines are one plain Text, nothing else.
+        val isCjkStatic =
+            remember(word.text) {
+                word.text.any { ch ->
+                    ch.code in 0x3040..0x30FF || ch.code in 0x3400..0x9FFF ||
+                        ch.code in 0xAC00..0xD7AF
+                }
+            }
+        val highlighted = currentTime >= (word.startTime * 1000).toLong()
+        Text(
+            text = word.text,
+            style =
+                MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = textPrefs.fontSize.sp,
+                    letterSpacing = textPrefs.letterSpacing.sp,
+                    lineHeight = maxOf(textPrefs.lineHeight, textPrefs.fontSize * 1.3f).sp,
+                    textAlign = textPrefs.lyricsAlignment.toTextAlignment(),
+                ),
+            color =
+                textColor.copy(
+                    alpha = textColor.alpha * if (highlighted) 1f else underTextAlpha
+                ),
+            modifier =
+                Modifier.padding(horizontal = if (tight || isCjkStatic) 0.dp else 4.dp),
+        )
+        return
+    }
+
     val wordStartTimeMs = remember(word) { (word.startTime * 1000).toLong() }
     val wordEndTimeMs = remember(word) { (word.endTime * 1000).toLong() }
     val duration = remember(word) { (wordEndTimeMs - wordStartTimeMs).coerceAtLeast(1) }
@@ -334,16 +362,6 @@ private fun SyllableWord(
             }
         }
 
-    val maxWordWidth =
-        remember(duration) {
-            when (duration) {
-                in 0..500 -> 100f
-                in 501..1000 -> 105f
-                in 1001..1500 -> 110f
-                in 1501..2000 -> 115f
-                else -> 120f
-            }
-        }
 
     val wordProgress =
         remember(currentTime, wordStartTimeMs, wordEndTimeMs) {
@@ -442,26 +460,6 @@ private fun SyllableWord(
                 ch.code in 0x3040..0x30FF || ch.code in 0x3400..0x9FFF || ch.code in 0xAC00..0xD7AF
             }
         }
-
-    if (!isCurrentLine) {
-        // Fast path: non-current lines need no gradient layers, offscreen
-        // compositing or per-word animations. Rendering three layered
-        // texts per character for every visible line was the main source
-        // of jank when opening the lyrics screen.
-        Text(
-            text = word.text,
-            style = textStyle2.copy(shadow = null),
-            color =
-                textColor.copy(
-                    alpha =
-                        textColor.alpha *
-                            if (isHighlighted) 1f else underTextAlpha
-                ),
-            modifier =
-                Modifier.padding(horizontal = if (tight || isCjk) 0.dp else 4.dp),
-        )
-        return
-    }
 
     Box(
         modifier =

@@ -81,14 +81,20 @@ interface LyricsProviderClient {
 internal const val PROVIDER_USER_AGENT =
     "Lyrixa (https://github.com/Shion6491/Lyrixa)"
 
-internal fun providerHttpClient(): HttpClient = HttpClient {
-    install(HttpTimeout) {
-        socketTimeoutMillis = 5_000
-        requestTimeoutMillis = 5_000
-        connectTimeoutMillis = 5_000
+// One shared client for every provider: connection reuse and far less
+// memory than a client per provider.
+internal val sharedProviderHttpClient: HttpClient by lazy {
+    HttpClient {
+        install(HttpTimeout) {
+            socketTimeoutMillis = 5_000
+            requestTimeoutMillis = 5_000
+            connectTimeoutMillis = 5_000
+        }
+        expectSuccess = false
     }
-    expectSuccess = false
 }
+
+internal fun providerHttpClient(): HttpClient = sharedProviderHttpClient
 
 internal suspend fun <T> providerCall(block: suspend () -> T?): T? =
     try {

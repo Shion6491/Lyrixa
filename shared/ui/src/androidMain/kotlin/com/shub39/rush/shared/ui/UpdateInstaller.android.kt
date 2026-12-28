@@ -24,10 +24,7 @@ object UpdateInstaller {
         // Application context: the completion receiver must not leak an Activity.
         val context = rawContext.applicationContext
         if (!url.startsWith("https://github.com/Shion6491/Lyrixa/releases/download/")) return false
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                !context.packageManager.canRequestPackageInstalls()
-        ) {
+        if (!context.packageManager.canRequestPackageInstalls()) {
             runCatching {
                 context.startActivity(
                     Intent(

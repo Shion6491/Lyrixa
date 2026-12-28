@@ -131,6 +131,11 @@ actual fun LazyListScope.otherOptions(
                         )
                     }
                 }
+                Text(
+                    text = "At least one language stays on. Turn Romanization off to disable.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
             }
         }
     }

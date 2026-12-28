@@ -280,7 +280,7 @@ fun LyricsPageContent(
             ) {
                 AnimatedContent(
                     targetState = state.lyricsState,
-                    modifier = Modifier.fillMaxSize().rushSharedBounds("lyrics_card_container"),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) { lyricsState ->
                     when (lyricsState) {
@@ -937,8 +937,8 @@ private fun PipLyrics(state: LyricsPageState, playbackInfo: PlaybackInfo) {
     val lines: List<Pair<Long, String>> =
         when {
             song?.ttmlLyrics != null ->
-                song.ttmlLyrics!!.map { (it.startTime * 1000).toLong() to it.text }
-            song?.syncedLyrics != null -> song.syncedLyrics!!.map { it.time to it.text }
+                song.ttmlLyrics.map { (it.startTime * 1000).toLong() to it.text }
+            song?.syncedLyrics != null -> song.syncedLyrics.map { it.time to it.text }
             else -> emptyList()
         }
     val current =

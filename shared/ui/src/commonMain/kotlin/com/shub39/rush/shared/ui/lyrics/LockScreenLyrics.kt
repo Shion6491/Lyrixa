@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -101,6 +105,7 @@ fun LockScreenLyrics(
             // available, line sync otherwise.
             val lyricsModifier =
                 Modifier.fillMaxSize()
+                    .statusBarsPadding()
                     .padding(top = 48.dp, bottom = 104.dp)
                     .fadeTopToBottom(progressiveBlur = false)
             when {
@@ -122,6 +127,16 @@ fun LockScreenLyrics(
                         action = action,
                         modifier = lyricsModifier,
                     )
+                song.lyrics.isNotBlank() ->
+                    Text(
+                        text = song.lyrics,
+                        color = Color.White.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier =
+                            lyricsModifier
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 24.dp),
+                    )
             }
         }
 
@@ -131,6 +146,7 @@ fun LockScreenLyrics(
             modifier =
                 Modifier.align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 20.dp)
                     .conditional(state.liquidGlass) {
                         drawBackdrop(

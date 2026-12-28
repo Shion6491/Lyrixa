@@ -1,45 +1,49 @@
 package com.shub39.rush.shared.logic.network
 
-import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import io.ktor.http.isSuccess
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 
 data class UpdateInfo(val version: String, val apkUrl: String)
 
 object UpdateChecker {
     suspend fun checkLatest(): UpdateInfo? =
         runCatching {
-            val client =
-                HttpClient {
-                    install(io.ktor.client.plugins.HttpTimeout) {
-                        requestTimeoutMillis = 10_000
-                        connectTimeoutMillis = 5_000
-                    }
+            val response =
+                sharedProviderHttpClient.get(
+                    "https://api.github.com/repos/Shion6491/Lyrixa/releases/latest"
+                ) {
+                    header(HttpHeaders.Accept, "application/vnd.github+json")
+                    header(HttpHeaders.UserAgent, "Lyrixa")
                 }
-            try {
-                val body =
-                    client
-                        .get("https://api.github.com/repos/Shion6491/Lyrixa/releases/latest") {
-                            header(HttpHeaders.Accept, "application/vnd.github+json")
-                            header(HttpHeaders.UserAgent, "Lyrixa")
-                        }
-                        .bodyAsText()
-                val version =
-                    Regex(""""tag_name"\s*:\s*"v?([^"]+)"""").find(body)?.groupValues?.get(1)
-                        ?: return null
-                val apkUrl =
-                    Regex(""""browser_download_url"\s*:\s*"([^"]+\.apk)"""")
-                        .find(body)
-                        ?.groupValues
-                        ?.get(1)
-                        ?: return null
-                if (!apkUrl.startsWith("https://github.com/Shion6491/Lyrixa/releases/download/")) return null
-                UpdateInfo(version, apkUrl)
-            } finally {
-                client.close()
+            if (!response.status.isSuccess()) return null
+            val root = providerJson.parseToJsonElement(response.bodyAsText()).jsonObject
+            val version =
+                (root["tag_name"] as? JsonPrimitive)?.contentOrNull?.removePrefix("v")
+                    ?: return null
+            val assets = (root["assets"] as? JsonArray).orEmpty()
+            val apkUrl =
+                assets
+                    .mapNotNull { asset ->
+                        val obj = asset as? JsonObject ?: return@mapNotNull null
+                        val name = (obj["name"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                        val url =
+                            (obj["browser_download_url"] as? JsonPrimitive)?.contentOrNull
+                        if (name.endsWith(".apk", ignoreCase = true)) url else null
+                    }
+                    .firstOrNull()
+                    ?: return null
+            if (!apkUrl.startsWith("https://github.com/Shion6491/Lyrixa/releases/download/")) {
+                return null
             }
+            UpdateInfo(version, apkUrl)
         }
             .getOrNull()
 
