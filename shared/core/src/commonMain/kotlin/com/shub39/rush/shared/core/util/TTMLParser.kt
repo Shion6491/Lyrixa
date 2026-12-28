@@ -71,6 +71,62 @@ object TTMLParser {
         return attrs
     }
 
+
+    /**
+     * Some providers merge two Japanese sentences into one TTML line, so the
+     * not-yet-sung half is highlighted together with the current half and
+     * the line wraps as if two lines were shown at once. Split long
+     * CJK-dominant lines at the most natural boundary (largest timing gap,
+     * preferring splits after particles) so each sentence is its own line.
+     * English lines are left alone; they already break at word boundaries.
+     */
+    private fun splitLongCjkLine(line: ParsedLine): List<ParsedLine> {
+        val letters = line.text.filter { it.isLetter() }
+        if (letters.length <= 16 || line.words.size < 8) return listOf(line)
+        val cjk =
+            letters.count {
+                it in '\u3040'..'\u30FF' || it in '\u4E00'..'\u9FFF' ||
+                    it in '\u3400'..'\u4DBF' || it in '\uAC00'..'\uD7A3'
+            }
+        if (cjk < letters.length * 0.7) return listOf(line)
+        val words = line.words
+        val totalChars = words.sumOf { it.text.length }
+        var bestIndex = -1
+        var bestScore = Double.NEGATIVE_INFINITY
+        var charsSoFar = 0
+        for (i in 0 until words.lastIndex) {
+            charsSoFar += words[i].text.length
+            if (charsSoFar < totalChars / 3 || charsSoFar > totalChars * 2 / 3) continue
+            val gap = words[i + 1].startTime - words[i].endTime
+            val particleBonus =
+                if (words[i].text.lastOrNull() in "はがをにへともでや、。") 0.35 else 0.0
+            val balanceBonus = -kotlin.math.abs(charsSoFar - totalChars / 2) * 0.01
+            val score = gap + particleBonus + balanceBonus
+            if (score > bestScore) {
+                bestScore = score
+                bestIndex = i
+            }
+        }
+        if (bestIndex < 0) return listOf(line)
+        val firstWords = words.subList(0, bestIndex + 1)
+        val secondWords = words.subList(bestIndex + 1, words.size)
+        val first =
+            line.copy(
+                text = firstWords.joinToString("") { it.text },
+                words = firstWords,
+                endTime = firstWords.last().endTime,
+                backgroundLines = emptyList(),
+            )
+        val second =
+            line.copy(
+                text = secondWords.joinToString("") { it.text },
+                startTime = secondWords.first().startTime,
+                words = secondWords,
+                backgroundLines = emptyList(),
+            )
+        return splitLongCjkLine(first) + splitLongCjkLine(second)
+    }
+
     fun parseTTML(ttml: String): List<ParsedLine> {
         val lines = mutableListOf<ParsedLine>()
 
@@ -170,13 +226,14 @@ object TTMLParser {
             return emptyList()
         }
 
+        val splitLines = lines.flatMap { splitLongCjkLine(it) }
         return buildList {
-            if (lines.firstOrNull()?.let { it.startTime > 5.0 } == true) {
+            if (splitLines.firstOrNull()?.let { it.startTime > 5.0 } == true) {
                 add(ParsedLine(text = "", startTime = 0.0, words = emptyList()))
             }
-            lines.forEachIndexed { index, line ->
+            splitLines.forEachIndexed { index, line ->
                 add(line)
-                val nextLine = lines.getOrNull(index + 1)
+                val nextLine = splitLines.getOrNull(index + 1)
                 if (nextLine != null) {
                     val currentLineEnd = line.effectiveEndTime
                     val nextLineStart = nextLine.startTime

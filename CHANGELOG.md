@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+- Split long merged Japanese syllable lines into separate sentences so the not-yet-sung half is no longer highlighted together with the current half
+- Already-sung syllable lines dim back, and unsung words in the current line are fainter
+
 ## 1.2.9
 - Fix update notifications being swallowed by the 6-hour check throttle; the app now checks on every launch and notifies once per version
 - In-app update: tapping the notification or the About update entry downloads the APK and opens the system installer

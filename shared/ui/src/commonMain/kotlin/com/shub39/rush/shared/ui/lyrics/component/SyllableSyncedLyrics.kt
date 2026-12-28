@@ -168,7 +168,7 @@ fun SyllableSyncedLyrics(
 
         val underTextAlpha by
             animateFloatAsState(
-                targetValue = if (isCurrent) 0.3f else 0.2f,
+                targetValue = if (isCurrent) 0.22f else 0.18f,
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "underTextAlpha",
             )
@@ -184,7 +184,11 @@ fun SyllableSyncedLyrics(
             animateColorAsState(
                 targetValue =
                     when {
-                        (line.startTime * 1000).toLong() <= currentTime -> cardContent
+                        isCurrent -> cardContent
+                        // Already-sung lines step back so only the current
+                        // sentence reads as active.
+                        (line.startTime * 1000).toLong() <= currentTime ->
+                            cardContent.copy(0.55f)
                         else -> cardContent.copy(0.3f)
                     },
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
