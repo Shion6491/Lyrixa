@@ -276,22 +276,14 @@ fun BoxScope.ApplyLyricsBackground(
 ) {
     when (background) {
         ALBUM_ART -> {
-            // Heavy blur everywhere, then a lightly blurred copy faded in
-            // around the center so the cover art is almost clear there.
+            // Single blurred layer. Two stacked full-screen blurs looked
+            // slightly richer but cost a lot during screen transitions.
             ArtFromUrl(
                 imageUrl = artUrl,
                 modifier =
                     Modifier.matchParentSize()
                         .scale(1.3f)
-                        .blur(36.dp, BlurredEdgeTreatment.Unbounded),
-            )
-            ArtFromUrl(
-                imageUrl = artUrl,
-                modifier =
-                    Modifier.matchParentSize()
-                        .scale(1.3f)
-                        .blur(6.dp, BlurredEdgeTreatment.Unbounded)
-                        .centerFadeMask(),
+                        .blur(24.dp, BlurredEdgeTreatment.Unbounded),
             )
 
             Box(
@@ -308,10 +300,7 @@ fun BoxScope.ApplyLyricsBackground(
             if (canvasUrl != null && (!canvasWifiOnly || rememberIsWifiConnected())) {
                 CanvasVideoBackground(
                     url = canvasUrl,
-                    modifier =
-                        Modifier.matchParentSize()
-                            .scale(1.25f)
-                            .blur(6.dp, BlurredEdgeTreatment.Unbounded),
+                    modifier = Modifier.matchParentSize().scale(1.25f),
                 )
                 // Heavier scrim toward the edges, clearer in the center.
                 Box(
@@ -334,15 +323,7 @@ fun BoxScope.ApplyLyricsBackground(
                     modifier =
                         Modifier.matchParentSize()
                             .scale(1.35f)
-                            .blur(48.dp, BlurredEdgeTreatment.Unbounded),
-                )
-                ArtFromUrl(
-                    imageUrl = artUrl,
-                    modifier =
-                        Modifier.matchParentSize()
-                            .scale(1.35f)
-                            .blur(6.dp, BlurredEdgeTreatment.Unbounded)
-                            .centerFadeMask(),
+                            .blur(24.dp, BlurredEdgeTreatment.Unbounded),
                 )
                 Box(
                     modifier =

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.3
+- Performance: single-layer album-art background, no full-screen Canvas blur, no full-screen shared-element transition, cheaper distant-line blur
+
 ## 1.3.2
 - Performance: non-current syllable lines render as plain text instead of three layered gradient texts per character; cheaper line/background blur; customisation preview no longer starts a second Canvas video player
 

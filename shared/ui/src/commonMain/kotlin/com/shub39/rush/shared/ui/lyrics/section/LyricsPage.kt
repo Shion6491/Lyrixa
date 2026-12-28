@@ -270,7 +270,7 @@ fun LyricsPageContent(
                 }
         ) {
             Card(
-                modifier = Modifier.fillMaxSize().rushSharedBounds("lyrics_card_container"),
+                modifier = Modifier.fillMaxSize(),
                 colors =
                     CardDefaults.cardColors(
                         containerColor = cardBackground,
