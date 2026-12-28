@@ -156,6 +156,7 @@ class MainActivity : ComponentActivity() {
         rushController.start()
         observeLockScreenAuto()
         checkForUpdateNotification()
+        handleUpdateIntent(intent)
 
         setContent {
             val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
@@ -177,9 +178,9 @@ class MainActivity : ComponentActivity() {
      */
     private fun checkForUpdateNotification() {
         val prefs = getSharedPreferences("update_check", MODE_PRIVATE)
-        val now = System.currentTimeMillis()
-        if (now - prefs.getLong("last_check", 0L) < 6 * 60 * 60 * 1000L) return
-        prefs.edit().putLong("last_check", now).apply()
+        // Check on every launch; each version is still notified only once.
+        // (A 6-hour throttle here swallowed notifications when a release
+        // landed shortly after the previous check.)
         lifecycleScope.launch {
             val info =
                 com.shub39.rush.shared.logic.network.UpdateChecker.checkLatest()
@@ -214,8 +215,11 @@ class MainActivity : ComponentActivity() {
                 )
             )
             val intent =
-                Intent(Intent.ACTION_VIEW, Uri.parse(info.apkUrl)).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                Intent(this@MainActivity, MainActivity::class.java).apply {
+                    putExtra("update_apk_url", info.apkUrl)
+                    addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    )
                 }
             val pending =
                 PendingIntent.getActivity(
@@ -228,13 +232,26 @@ class MainActivity : ComponentActivity() {
                 NotificationCompat.Builder(this@MainActivity, "lyrixa_updates")
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle("Lyrixa ${info.version} is available")
-                    .setContentText("Tap to download the update")
+                    .setContentText("Tap to download and install")
                     .setContentIntent(pending)
                     .setAutoCancel(true)
                     .build()
             manager.notify(4205, notification)
             prefs.edit().putString("notified_version", info.version).apply()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleUpdateIntent(intent)
+    }
+
+    /** Notification tap: download the APK and open the installer in-app. */
+    private fun handleUpdateIntent(intent: Intent?) {
+        val url = intent?.getStringExtra("update_apk_url") ?: return
+        intent.removeExtra("update_apk_url")
+        com.shub39.rush.shared.ui.UpdateInstaller.downloadAndInstall(this, url)
     }
 
     override fun onResume() {

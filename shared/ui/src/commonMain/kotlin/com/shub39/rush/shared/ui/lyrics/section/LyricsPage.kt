@@ -377,7 +377,11 @@ fun LyricsPageContent(
                                                     }
                                                 }
 
-                                                Column(modifier = Modifier.padding(start = 12.dp)) {
+                                                Column(
+                                                    modifier =
+                                                        Modifier.weight(1f)
+                                                            .padding(start = 12.dp)
+                                                ) {
                                                 Text(
                                                     text = lyricsState.song.title,
                                                     style =

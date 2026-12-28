@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.dp
 import com.shub39.rush.shared.logic.network.UpdateChecker
 import com.shub39.rush.shared.ui.ContentMaxWidth
+import com.shub39.rush.shared.ui.rememberUpdateInstaller
 import kotlinx.coroutines.launch
 import com.shub39.rush.shared.ui.component.ExpressiveTopBar
 import com.shub39.rush.shared.ui.component.LazierColumn
@@ -114,6 +115,7 @@ fun About(versionName: String, onNavigateBack: () -> Unit, modifier: Modifier = 
                     var updateStatus by remember { mutableStateOf<String?>(null) }
                     var updateUrl by remember { mutableStateOf<String?>(null) }
                     var checking by remember { mutableStateOf(false) }
+                    val installUpdate = rememberUpdateInstaller()
                     val scope = rememberCoroutineScope()
                     ListItem(
                         colors = listItemColors(),
@@ -135,7 +137,7 @@ fun About(versionName: String, onNavigateBack: () -> Unit, modifier: Modifier = 
                             Modifier.clip(detachedItemShape()).clickable {
                                 val url = updateUrl
                                 if (url != null) {
-                                    uriHandler.openUri(url)
+                                    if (!installUpdate(url)) uriHandler.openUri(url)
                                 } else if (!checking) {
                                     checking = true
                                     updateStatus = "Checking..."
@@ -148,7 +150,7 @@ fun About(versionName: String, onNavigateBack: () -> Unit, modifier: Modifier = 
                                                 updateUrl = info.apkUrl
                                                 updateStatus =
                                                     "Version " + info.version +
-                                                        " available \u00b7 Tap to download"
+                                                        " available \u00b7 Tap to install"
                                             }
                                             else ->
                                                 updateStatus = "You are up to date"

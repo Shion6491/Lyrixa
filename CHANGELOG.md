@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.9
+- Fix update notifications being swallowed by the 6-hour check throttle; the app now checks on every launch and notifies once per version
+- In-app update: tapping the notification or the About update entry downloads the APK and opens the system installer
+- Fix the song title overflowing the header row instead of scrolling within it
+
 ## 1.2.8
 - Artwork search no longer falls back to the first iTunes result (which was often a karaoke version for Japanese songs); karaoke/instrumental/tribute results are rejected and matches are scored
 - Japanese title/artist matching folds katakana to hiragana and full-width to half-width, and tries parenthetical artist aliases
