@@ -1,3 +1,5 @@
+package com.shub39.rush.shared.logic
+
 import com.shub39.rush.shared.logic.network.BetterLyricsApi
 import com.shub39.rush.shared.logic.network.BetterLyricsPortatoApi
 import com.shub39.rush.shared.logic.network.LyricsFormat

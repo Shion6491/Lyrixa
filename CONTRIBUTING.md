@@ -1,9 +1,9 @@
-# Contributing to Rush
+# Contributing to Lyrixa
 
-Thank you for your interest in contributing to Rush! We appreciate your support.
+Thank you for your interest in contributing to Lyrixa! We appreciate your support.
 
 ## Project Structure
-Rush is organized into several modules to support Kotlin Multiplatform (KMP) and maintain a clean separation of concerns:
+Lyrixa is organized into several modules to support Kotlin Multiplatform (KMP) and maintain a clean separation of concerns:
 
 - **`:androidApp`**: The main Android application module. It contains Android-specific configurations, entry points, and orchestrates dependency injection.
 - **`:desktopApp`**: The main Desktop (Linux) application module. Can also be used for hot-reload with `desktopApp:hotRunJvm --auto -PmainClass=com.shub39.rush.MainKt` 
@@ -16,12 +16,12 @@ Rush is organized into several modules to support Kotlin Multiplatform (KMP) and
 
 ## How to Contribute
 1. **Fork the Repository:** Fork the repository to your own GitHub account.
-2. **Create a Branch:** Create a new branch from `dev` for your feature or bug fix. Use a 
+2. **Create a Branch:** Create a new branch from `master` for your feature or bug fix. Use a 
    descriptive name, such as `feat/add-new-feature` or `fix/resolve-issue-123`.
 3. **Make Your Changes:** 
     - **Shared Code:** Prefer putting core definitions in `:shared:core`, business logic implementations in `:shared:logic`, and UI/ViewModels in `:shared:ui` within `commonMain` to ensure they are available on all platforms.
     - **Platform-Specific Code:** Only use platform-specific source sets (`androidMain`, `jvmMain`, etc.) when absolutely necessary using `expect`/`actual` or platform-specific APIs.
-4. **Submit a Pull Request:** Once you're ready, submit a pull request from your branch to the `dev`
+4. **Submit a Pull Request:** Once you're ready, submit a pull request from your branch to the `master`
    branch of the main repository. Please reference the issue you created in your pull request 
    description.
 

@@ -5,7 +5,7 @@
             android:name=".listener.NotificationListener"
             android:enabled="true"
             android:exported="true"
-            android:label="Rush Notification Listener Service"
+            android:label="Lyrixa Notification Listener Service"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:process=":NLS">
             <intent-filter>

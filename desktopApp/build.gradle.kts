@@ -95,11 +95,11 @@ nucleus.application {
     nativeDistributions {
         targetFormats(TargetFormat.AppImage)
 
-        appName = "Rush"
-        packageName = "Rush"
+        appName = "Lyrixa"
+        packageName = "Lyrixa"
         packageVersion = appVersion
         description = "Save, Search and Share Lyrics like Spotify!"
-        vendor = "shub39"
+        vendor = "Shion"
         copyright = "Copyright 2025 Shubham Gorai"
         licenseFile.set(project.file("LICENSE"))
 
@@ -121,7 +121,7 @@ nucleus.application {
             iconFile.set(rootProject.file("fastlane/metadata/android/en-US/images/icon.png"))
 
             shortcut = true
-            packageName = "rush"
+            packageName = "lyrixa"
             appRelease = appVersion
             appCategory = "Utility"
             menuGroup = "Development"

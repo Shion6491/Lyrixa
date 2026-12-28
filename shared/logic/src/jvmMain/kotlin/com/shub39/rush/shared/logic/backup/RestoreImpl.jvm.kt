@@ -23,6 +23,7 @@ import org.koin.core.annotation.Single
 @Single(binds = [RestoreRepo::class])
 actual class RestoreImpl : RestoreRepo {
     actual override suspend fun restoreSongs(path: String): RestoreResult {
-        TODO("Not yet implemented")
+        // Restore is Android-only for now; report unsupported instead of crashing.
+        return RestoreResult.Failure(com.shub39.rush.shared.core.backup.RestoreFailedException.InvalidFile)
     }
 }

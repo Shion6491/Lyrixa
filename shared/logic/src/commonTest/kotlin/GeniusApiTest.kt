@@ -14,25 +14,32 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+
+package com.shub39.rush.shared.logic
+
 import com.shub39.rush.shared.core.Result
 import com.shub39.rush.shared.logic.network.GeniusApi
+import com.shub39.rush.logic.GENIUS_API_TOKEN
 import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 class GeniusApiTest {
     val api = GeniusApi()
 
+    // Live-network test: only runs when a Genius token is configured
+    // (local.properties / GENIUS_API_PRIVATE). CI has no token and skips.
     @Test
     fun testApi() = runBlocking {
+        if (GENIUS_API_TOKEN.isBlank()) return@runBlocking
         val result = api.geniusSearch("Guest House Daughters")
-        println(result)
-        assert(result is Result.Success)
+        assertTrue(result is Result.Success)
     }
 
     @Test
     fun testSongFetch() = runBlocking {
+        if (GENIUS_API_TOKEN.isBlank()) return@runBlocking
         val result = api.getGeniusLyrics(378195)
-        println(result)
-        assert(result is Result.Success)
+        assertTrue(result is Result.Success)
     }
 }

@@ -14,6 +14,9 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+
+package com.shub39.rush.shared.ui
+
 import com.shub39.rush.shared.core.Result
 import com.shub39.rush.shared.core.SourceError
 import com.shub39.rush.shared.core.dataclasses.ExtractedColors

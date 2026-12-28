@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.5
+- Remove hardcoded Genius token (local.properties / CI secret only; Genius off when unset)
+- CI workflow (tests + debug build), Dependabot, release SHA-256 checksum
+- AGENTS.md/CONTRIBUTING/README: Lyrixa build, platform, permissions and privacy docs
+- User-visible Rush names replaced (project, desktop app, notification listener)
+- Restore on JVM/Apple reports unsupported instead of crashing
+- Issue templates point to Lyrixa; test packages unified; Genius live test skips without token
+
 ## 2.0.4
 - Upcoming lyric lines are readable again (dimming was applied twice); gentler distance blur
 

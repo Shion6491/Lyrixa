@@ -190,9 +190,10 @@ val localFile = rootProject.file("local.properties")
 
 if (localFile.exists()) localProperties.load(localFile.inputStream())
 
-val publicGeniusApiToken = "qLSDtgIqHgzGNjOFUmdOxJKGJOg5RIAPzOKTfrs7rNxqYXwfdSh9HTHMJUs2X27Y"
-
-val privateToken = localProperties.getProperty("GENIUS_API_PRIVATE") ?: ""
+val privateToken =
+    localProperties.getProperty("GENIUS_API_PRIVATE")
+        ?: System.getenv("GENIUS_API_PRIVATE")
+        ?: ""
 
 if (privateToken.isBlank()) {
     println("WARNING: GENIUS_API_PRIVATE not found in local.properties")
@@ -205,7 +206,7 @@ buildConfig {
 
     val isPrivateTokenAvailable = privateToken.isNotBlank()
 
-    buildConfigField("GENIUS_API_TOKEN", privateToken.ifBlank { publicGeniusApiToken })
+    buildConfigField("GENIUS_API_TOKEN", privateToken)
     buildConfigField("IS_PRIVATE_TOKEN_AVAILABLE", isPrivateTokenAvailable)
 }
 
