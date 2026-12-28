@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.6
+- Restore bundled Genius token so Genius works in release builds again
+
 ## 2.0.5
 - Remove hardcoded Genius token (local.properties / CI secret only; Genius off when unset)
 - CI workflow (tests + debug build), Dependabot, release SHA-256 checksum
