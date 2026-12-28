@@ -130,6 +130,10 @@ class LockScreenService : Service() {
         // With the "display over other apps" permission, Android lets us launch
         // directly from the background; the full-screen intent below is the fallback.
         runCatching { startActivity(intent) }
+        // Direct launch works with the overlay permission; the full-screen
+        // notification is only a fallback and must not linger (it also
+        // blocks powering the screen off right after lyrics appear).
+        if (android.provider.Settings.canDrawOverlays(this)) return
         val pendingIntent =
             PendingIntent.getActivity(
                 this,
@@ -151,7 +155,7 @@ class LockScreenService : Service() {
                 // only the fallback, so it must not linger as a heads-up
                 // banner over the lyrics. LockScreenActivity cancels it on
                 // start, and it times out on its own as a backstop.
-                .setTimeoutAfter(3000)
+                .setTimeoutAfter(1000)
                 .build()
         getSystemService(NotificationManager::class.java)
             .notify(NOTIFICATION_FULL_SCREEN, notification)

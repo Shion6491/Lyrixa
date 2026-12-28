@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.8
+- No full-screen notification when direct lock screen launch works; fallback times out in 1s
+
 ## 2.0.7
 - Fix lock screen lyrics turning the display back on after pressing power (battery drain)
 
