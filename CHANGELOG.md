@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.4
+- Fix Japanese (CJK) syllable lyrics wrapping early and overlapping: no per-syllable padding for CJK, spacing between wrapped rows, gentler line scaling
+
 ## 1.2.3
 - Compact Liquid Glass playback card on the lock screen
 - Lock screen lyrics now launch automatically when the screen turns on (display-over-other-apps permission), no notification tap needed

@@ -20,6 +20,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -175,7 +176,7 @@ fun SyllableSyncedLyrics(
 
         val scale by
             animateFloatAsState(
-                targetValue = if (isCurrent) 1.08f else 0.92f,
+                targetValue = if (isCurrent) 1.04f else 0.96f,
                 animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 label = "scale",
             )
@@ -250,7 +251,10 @@ fun SyllableLine(
                     horizontalAlignment = textPrefs.lyricsAlignment.toAlignment(),
                     modifier = Modifier.padding(vertical = 6.dp),
                 ) {
-                    FlowRow(horizontalArrangement = textPrefs.lyricsAlignment.toArrangement()) {
+                    FlowRow(
+                        horizontalArrangement = textPrefs.lyricsAlignment.toArrangement(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         line.words.forEach { word ->
                             SyllableWord(
                                 word = word,
@@ -368,7 +372,7 @@ private fun SyllableWord(
         )
     val riseDp by
         animateFloatAsState(
-            targetValue = if (isSinging) -4f else 0f,
+            targetValue = if (isSinging) -2f else 0f,
             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "wordRise",
         )
@@ -404,7 +408,7 @@ private fun SyllableWord(
                 },
             fontSize = textPrefs.fontSize.sp,
             letterSpacing = textPrefs.letterSpacing.sp,
-            lineHeight = textPrefs.lineHeight.sp,
+            lineHeight = maxOf(textPrefs.lineHeight, textPrefs.fontSize * 1.3f).sp,
             textAlign = textPrefs.lyricsAlignment.toTextAlignment(),
         )
     val font1 = appleLikeFont(fontWeight = 300)
@@ -422,9 +426,21 @@ private fun SyllableWord(
             } else textStyle1
         }
 
+    // CJK syllables carry no spaces between them; the per-word padding that
+    // separates Latin words makes Japanese lines far wider than the text,
+    // forcing early wraps that then overlap when scaled.
+    val isCjk =
+        remember(word.text) {
+            word.text.any { ch ->
+                ch.code in 0x3040..0x30FF || ch.code in 0x3400..0x9FFF || ch.code in 0xAC00..0xD7AF
+            }
+        }
+
     Box(
         modifier =
-            Modifier.padding(horizontal = if (tight) 0.dp else 4.dp).offset(y = riseDp.dp).graphicsLayer {
+            Modifier.padding(horizontal = if (tight || isCjk) 0.dp else 4.dp)
+                .offset(y = riseDp.dp)
+                .graphicsLayer {
                 scaleX = wordScale
                 scaleY = wordScale
             }
