@@ -93,6 +93,7 @@ fun LockScreenLyrics(
             waveColors = getWaveColors(state),
             hypnoticColor1 = Color.White,
             hypnoticColor2 = Color.Gray,
+            blurred = showLyrics,
         )
 
         if (showLyrics && song != null) {

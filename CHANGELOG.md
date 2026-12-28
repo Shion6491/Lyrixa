@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+- Remove the experimental artwork-expand transition (back to the vertical slide)
+- Lock screen: no notification banner over the lyrics; service notification is minimal and hidden on the lock screen
+- Lock screen with lyrics toggled off shows the Canvas/artwork completely clear, no blur or scrim
+
 ## 2.0.0
 - Experimental artwork-expand transition: the lyrics screen grows out of the artwork/mini-player area (scale + fade anchored at the bottom, with shared artwork/title bounds), like Spotify now playing
 - Restore transition glow/blur layers and full-screen shared bounds (design over raw transition speed)

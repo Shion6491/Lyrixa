@@ -273,6 +273,9 @@ fun BoxScope.ApplyLyricsBackground(
     waveColors: WaveColors,
     hypnoticColor1: Color,
     hypnoticColor2: Color,
+    // False = artwork/Canvas only, completely clear (lock screen with
+    // lyrics toggled off).
+    blurred: Boolean = true,
 ) {
     when (background) {
         ALBUM_ART -> {
@@ -310,9 +313,13 @@ fun BoxScope.ApplyLyricsBackground(
                 CanvasVideoBackground(
                     url = canvasUrl,
                     modifier =
-                        Modifier.matchParentSize()
-                            .scale(1.25f)
-                            .blur(6.dp, BlurredEdgeTreatment.Unbounded),
+                        if (blurred) {
+                            Modifier.matchParentSize()
+                                .scale(1.25f)
+                                .blur(6.dp, BlurredEdgeTreatment.Unbounded)
+                        } else {
+                            Modifier.matchParentSize()
+                        },
                 )
                 // Heavier scrim toward the edges, clearer in the center.
                 Box(
@@ -321,12 +328,18 @@ fun BoxScope.ApplyLyricsBackground(
                             .background(
                                 brush =
                                     Brush.verticalGradient(
-                                        0f to cardBackground.copy(alpha = 0.55f),
-                                        0.32f to cardBackground.copy(alpha = 0.18f),
-                                        0.68f to cardBackground.copy(alpha = 0.18f),
-                                        1f to cardBackground.copy(alpha = 0.55f),
+                                        0f to cardBackground.copy(alpha = if (blurred) 0.55f else 0f),
+                                        0.32f to cardBackground.copy(alpha = if (blurred) 0.18f else 0f),
+                                        0.68f to cardBackground.copy(alpha = if (blurred) 0.18f else 0f),
+                                        1f to cardBackground.copy(alpha = if (blurred) 0.55f else 0f),
                                     )
                             )
+                )
+            } else if (!blurred) {
+                // Artwork only, completely clear.
+                ArtFromUrl(
+                    imageUrl = artUrl,
+                    modifier = Modifier.matchParentSize(),
                 )
             } else {
                 // No Canvas for this song, or on mobile data: gradient-blurred artwork.
@@ -396,7 +409,7 @@ fun BoxScope.ApplyLyricsBackground(
             Modifier.matchParentSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to cardBackground.copy(alpha = 0.55f),
+                        0f to cardBackground.copy(alpha = if (blurred) 0.55f else 0f),
                         0.28f to Color.Transparent,
                         0.72f to Color.Transparent,
                         1f to cardBackground.copy(alpha = 0.65f),

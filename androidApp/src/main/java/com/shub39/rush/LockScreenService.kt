@@ -50,7 +50,7 @@ class LockScreenService : Service() {
             NotificationChannel(
                 CHANNEL_SERVICE,
                 "Lock screen lyrics",
-                NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_MIN,
             )
         )
         manager.createNotificationChannel(
@@ -66,6 +66,7 @@ class LockScreenService : Service() {
                 .setContentTitle("Lyrixa lock screen lyrics")
                 .setContentText("Lyrics will show over the lock screen while music plays")
                 .setOngoing(true)
+                .setVisibility(Notification.VISIBILITY_SECRET)
                 .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
@@ -133,6 +134,11 @@ class LockScreenService : Service() {
                 .setFullScreenIntent(pendingIntent, true)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
+                // The activity usually launches directly; this notification is
+                // only the fallback, so it must not linger as a heads-up
+                // banner over the lyrics. LockScreenActivity cancels it on
+                // start, and it times out on its own as a backstop.
+                .setTimeoutAfter(3000)
                 .build()
         getSystemService(NotificationManager::class.java)
             .notify(NOTIFICATION_FULL_SCREEN, notification)
@@ -145,7 +151,7 @@ class LockScreenService : Service() {
     }
 
     companion object {
-        private const val CHANNEL_SERVICE = "lock_screen_service"
+        private const val CHANNEL_SERVICE = "lock_screen_service_v2"
         private const val CHANNEL_FULL_SCREEN = "lock_screen_full_screen"
         private const val NOTIFICATION_SERVICE = 4201
         private const val NOTIFICATION_FULL_SCREEN = 4202
