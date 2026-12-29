@@ -32,7 +32,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -190,33 +189,6 @@ fun SettingRootPage(
 
                 // navigate to notification access permission page
                 notificationToggle(notificationAccess, onUpdateNotificationAccess)
-
-                item {
-                    var geniusToken by remember(state.geniusToken) {
-                        mutableStateOf(state.geniusToken)
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(text = "Genius API token")
-                        Text(
-                            text = "自分のGenius APIトークンを使う場合はここに入力。空欄なら同梱トークンを使用。",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        OutlinedTextField(
-                            value = geniusToken,
-                            onValueChange = { geniusToken = it },
-                            label = { Text("Client Access Token") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Button(
-                            onClick = {
-                                onAction(SettingsPageAction.OnGeniusTokenChange(geniusToken))
-                            }
-                        ) {
-                            Text("保存")
-                        }
-                    }
-                }
 
                 // nuke everything
                 item {

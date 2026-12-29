@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.10
+- Revert custom Genius API token setting; bundled token restored
+
 ## 2.0.9
 - Settings: use your own Genius API token (blank = bundled token)
 

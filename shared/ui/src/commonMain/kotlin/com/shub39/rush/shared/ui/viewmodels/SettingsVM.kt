@@ -168,9 +168,6 @@ class SettingsVM(
                     lyricsPrefs.updateLiquidGlassAlpha(action.alpha)
                 }
 
-                is SettingsPageAction.OnGeniusTokenChange -> {
-                    datastore.updateGeniusToken(action.token)
-                }
             }
         }
     }
@@ -263,11 +260,6 @@ class SettingsVM(
                 lyricsPrefs
                     .getLiquidGlassAlphaFlow()
                     .onEach { pref -> _state.update { it.copy(liquidGlassAlpha = pref) } }
-                    .launchIn(this)
-
-                datastore
-                    .getGeniusTokenFlow()
-                    .onEach { pref -> _state.update { it.copy(geniusToken = pref) } }
                     .launchIn(this)
 
                 datastore

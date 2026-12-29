@@ -59,7 +59,6 @@ class OtherPreferencesImpl(private val datastore: DataStore<Preferences>) : Othe
         private val progressiveBlur = booleanPreferencesKey("progressive_blur")
         private val customFontPath = stringPreferencesKey("custom_font_path")
         private val customFontName = stringPreferencesKey("custom_font_name")
-        private val geniusToken = stringPreferencesKey("genius_api_token")
     }
 
     override fun getRushModeFlow(): Flow<Boolean> =
@@ -169,10 +168,4 @@ class OtherPreferencesImpl(private val datastore: DataStore<Preferences>) : Othe
         datastore.edit { settings -> settings[progressiveBlur] = pref }
     }
 
-    override fun getGeniusTokenFlow(): Flow<String> =
-        datastore.data.map { preferences -> preferences[geniusToken] ?: "" }
-
-    override suspend fun updateGeniusToken(token: String) {
-        datastore.edit { settings -> settings[geniusToken] = token.trim() }
-    }
 }

@@ -33,5 +33,4 @@ data class SettingsPageState(
     val changelog: Changelog = emptyList(),
     val liquidGlass: Boolean = true,
     val liquidGlassAlpha: Float = 0.15f,
-    val geniusToken: String = "",
 )

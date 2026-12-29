@@ -18,7 +18,6 @@ package com.shub39.rush.shared.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.shub39.rush.shared.core.GeniusTokenHolder
 import com.shub39.rush.shared.core.interfaces.BillingHandler
 import com.shub39.rush.shared.core.interfaces.OtherPreferences
 import com.shub39.rush.shared.core.interfaces.SubscriptionResult
@@ -101,11 +100,6 @@ class GlobalVM(
                             )
                         }
                     }
-                    .launchIn(this)
-
-                otherPreferences
-                    .getGeniusTokenFlow()
-                    .onEach { GeniusTokenHolder.customToken = it }
                     .launchIn(this)
 
                 otherPreferences

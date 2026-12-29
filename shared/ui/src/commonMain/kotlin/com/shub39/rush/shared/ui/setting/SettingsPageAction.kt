@@ -45,8 +45,6 @@ sealed interface SettingsPageAction {
 
     data class OnLiquidGlassAlphaChange(val alpha: Float) : SettingsPageAction
 
-    data class OnGeniusTokenChange(val token: String) : SettingsPageAction
-
     data object OnDeleteSongs : SettingsPageAction
 
     data object ResetBackup : SettingsPageAction
