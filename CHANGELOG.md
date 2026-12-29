@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.11
+- AMLL TTML DB provider: community syllable syncs scored by title/artist/album (Spicy Lyrics style)
+
 ## 2.0.10
 - Revert custom Genius API token setting; bundled token restored
 
