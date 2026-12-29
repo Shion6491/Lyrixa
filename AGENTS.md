@@ -17,7 +17,7 @@ them casually. User-visible naming is Lyrixa.
 
 ## Build & test
 - JDK 21. `./gradlew :androidApp:assembleFossDebug`
-- Unit tests: `./gradlew :shared:core:test :shared:logic:test :shared:ui:test`
+- Unit tests: `./gradlew :shared:core:jvmTest :shared:logic:jvmTest :shared:ui:testAndroidHostTest`
 - Format: `./gradlew spotlessApply` (check: `spotlessCheck`)
 - Genius is optional: set `GENIUS_API_PRIVATE` in `local.properties` (or env)
   to enable it. Never commit API tokens.

@@ -27,6 +27,7 @@ import com.shub39.rush.shared.core.interfaces.SongRepository
 import com.shub39.rush.shared.ui.errorStringRes
 import com.shub39.rush.shared.ui.lyrics.breakLyrics
 import com.shub39.rush.shared.ui.lyrics.toSongUi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +70,8 @@ class SessionController(
             val song =
                 try {
                     repo.getSong(id).toSongUi()
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     failLoad(request, SourceError.Data.UNKNOWN, e.message)
                     return@withLock false

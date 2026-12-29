@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  push:
+    branches-ignore:
+      - 'dependabot/**'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Remove Foojay
+        run: sed -i -e '/foojay/d' settings.gradle.kts
+
+      - name: Unit tests
+        run: ./gradlew :shared:core:jvmTest :shared:logic:jvmTest :shared:ui:testAndroidHostTest
+
+      - name: Debug build
+        run: ./gradlew :androidApp:assembleFossDebug
+      # The APK to try on a phone: Actions > this run > Artifacts.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lyrixa-debug-apk
+          path: androidApp/build/outputs/apk/foss/debug/*.apk

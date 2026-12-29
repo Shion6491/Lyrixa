@@ -91,9 +91,9 @@ class TTMLParserTest {
         // Empty line for gap (> 5s between 10s and 20s)
         val gapLine = lines[2]
         assertEquals("", gapLine.text)
-        // CurrentLineEnd = line.words.lastOrNull()?.endTime ?: line.startTime
-        // For secondLine, words.last().endTime is 6.0
-        assertEquals(6.0, gapLine.startTime)
+        // The gap starts where the previous line ends: its own end="10.000", not its last
+        // word.
+        assertEquals(10.0, gapLine.startTime)
 
         // Last line
         val lastLine = lines[3]

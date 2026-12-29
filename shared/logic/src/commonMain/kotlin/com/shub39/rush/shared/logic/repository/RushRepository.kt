@@ -37,6 +37,7 @@ import com.shub39.rush.shared.logic.network.LyricsProviders
 import com.shub39.rush.shared.logic.network.ProviderLyrics
 import com.shub39.rush.shared.logic.network.SpotifyCanvasApi
 import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -185,6 +186,8 @@ class RushRepository(
                     )
                 )
                 .also { localDao.insertSong(it.data.toSongEntity()) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             RushLogger.e(TAG, "Unexpected exception", e)
             return Result.Error(SourceError.Data.UNKNOWN, "Unexpected exception: $e")

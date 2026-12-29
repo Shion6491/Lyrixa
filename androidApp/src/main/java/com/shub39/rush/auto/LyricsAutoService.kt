@@ -16,9 +16,17 @@ import android.support.v4.media.session.PlaybackStateCompat
 import androidx.media.MediaBrowserServiceCompat
 import com.shub39.rush.shared.core.Result
 import com.shub39.rush.shared.core.dataclasses.SearchResult
+import com.shub39.rush.shared.core.dataclasses.Song
+import com.shub39.rush.shared.core.dataclasses.SongMeta
+import com.shub39.rush.shared.core.getMainArtist
+import com.shub39.rush.shared.core.getMainTitle
 import com.shub39.rush.shared.core.interfaces.SongRepository
 import com.shub39.rush.shared.core.listener.NotificationListener
+import com.shub39.rush.shared.core.listener.estimatePlaybackPosition
+import com.shub39.rush.shared.core.listener.pickSession
+import com.shub39.rush.shared.core.matching.SongMatcher
 import com.shub39.rush.shared.core.util.TTMLParser
+import com.shub39.rush.shared.ui.searchsheet.toSearchResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -57,6 +65,10 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
     private var currentLine: String = ""
     private var nextLine: String = ""
 
+    private var listeningForSessions = false
+    private val sessionsListener =
+        MediaSessionManager.OnActiveSessionsChangedListener { attachToSource() }
+
     override fun onCreate() {
         super.onCreate()
         session =
@@ -91,6 +103,7 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
                 isActive = true
             }
         sessionToken = session.sessionToken
+        listenForSessions()
         attachToSource()
         startPolling()
     }
@@ -99,6 +112,11 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
         pollJob?.cancel()
         fetchJob?.cancel()
         detachSource()
+        if (listeningForSessions) {
+            getSystemService(MediaSessionManager::class.java)
+                ?.removeOnActiveSessionsChangedListener(sessionsListener)
+            listeningForSessions = false
+        }
         session.release()
         scope.cancel()
         super.onDestroy()
@@ -126,6 +144,21 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
         result.sendResult(mutableListOf(item))
     }
 
+    /** Follows apps appearing and disappearing. Needs notification access. */
+    private fun listenForSessions() {
+        if (listeningForSessions) return
+        try {
+            val manager = getSystemService(MediaSessionManager::class.java) ?: return
+            manager.addOnActiveSessionsChangedListener(
+                sessionsListener,
+                ComponentName(this, NotificationListener::class.java),
+            )
+            listeningForSessions = true
+        } catch (_: SecurityException) {
+            // Retried from the poll loop once access is granted.
+        }
+    }
+
     /** Finds the active playback session that is not our own and follows it. */
     private fun attachToSource() {
         try {
@@ -133,11 +166,18 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
             val component = ComponentName(this, NotificationListener::class.java)
             val controllers =
                 manager.getActiveSessions(component).filter { it.packageName != packageName }
-            val chosen =
-                controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-                    ?: controllers.firstOrNull()
+            val token =
+                pickSession(controllers.map { it.sessionToken }, source?.sessionToken) { candidate
+                    ->
+                    controllers.first { it.sessionToken == candidate }.playbackState?.state ==
+                        PlaybackState.STATE_PLAYING
+                }
+            val chosen = controllers.firstOrNull { it.sessionToken == token }
             if (chosen?.sessionToken == source?.sessionToken) return
             detachSource()
+            resetTrack()
+            // Clear the screen even if the new app has no metadata yet.
+            publishMetadata()
             source = chosen
             if (chosen != null) {
                 val callback =
@@ -158,6 +198,9 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
                 chosen.registerCallback(callback)
                 onSourceMetadata(chosen, chosen.metadata)
                 publishPlaybackState(chosen.playbackState)
+            } else {
+                publishMetadata()
+                publishPlaybackState(null)
             }
         } catch (_: SecurityException) {
             // Notification access not granted yet; the car shows the placeholder.
@@ -170,6 +213,20 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
         if (callback != null) source?.unregisterCallback(callback)
         sourceCallback = null
         source = null
+    }
+
+    /** Drops the previous app's track so its lyrics never show over the new one. */
+    private fun resetTrack() {
+        fetchJob?.cancel()
+        trackKey = null
+        title = "Lyrixa"
+        artist = ""
+        album = null
+        durationMs = 0L
+        artwork = null
+        lines = emptyList()
+        currentLine = ""
+        nextLine = ""
     }
 
     private fun onSourceMetadata(controller: MediaController, metadata: MediaMetadata?) {
@@ -204,19 +261,27 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
         fetchJob =
             scope.launch(Dispatchers.IO) {
                 val repository = KoinPlatform.getKoin().get<SongRepository>()
+                val saved = findSaved(repository, title, artist, album)
                 val result =
-                    repository.fetchSong(
-                        SearchResult(
-                            // Unique negative id per track so car playback never
-                            // overwrites a single shared DB row.
-                            id = -(kotlin.math.abs("$title|$artist".hashCode().toLong()) + 2),
-                            title = title,
-                            artist = artist,
-                            album = album,
-                            artUrl = "",
-                            url = "",
+                    if (saved != null && saved.hasTimedLyrics()) {
+                        com.shub39.rush.shared.core.Result.Success(saved)
+                    } else {
+                        repository.fetchSong(
+                            SearchResult(
+                                // Reuse the saved row's id when there is one. Otherwise a
+                                // unique negative id per track so car playback never
+                                // overwrites a single shared DB row.
+                                id = saved?.id
+                                        ?: -(kotlin.math.abs("$title|$artist".hashCode().toLong()) +
+                                            2),
+                                title = saved?.title ?: title,
+                                artist = saved?.artists ?: artist,
+                                album = saved?.album ?: album,
+                                artUrl = saved?.artUrl ?: "",
+                                url = saved?.sourceUrl ?: "",
+                            )
                         )
-                    )
+                    }
                 if (result is Result.Success) {
                     val song = result.data
                     val parsed =
@@ -237,6 +302,27 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
             }
     }
 
+    /** The library entry for this track, however it was first saved. */
+    private suspend fun findSaved(
+        repository: SongRepository,
+        title: String,
+        artist: String,
+        album: String?,
+    ): Song? {
+        val meta =
+            SongMeta(
+                title = getMainTitle(title),
+                artist = artist.takeIf { it.isNotBlank() }?.let { getMainArtist(it) },
+                album = album,
+                duration = null,
+            )
+        val candidates = repository.getSong(meta.title)
+        val match = SongMatcher.best(meta, candidates.map { it.toSearchResult() }) ?: return null
+        return candidates.firstOrNull { it.id == match.id }
+    }
+
+    private fun Song.hasTimedLyrics() = !ttmlLyrics.isNullOrBlank() || !syncedLyrics.isNullOrBlank()
+
     private fun parseLrc(lrc: String): List<Pair<Long, String>> {
         val regex = Regex("""\[(\d+):(\d+)(?:[.:](\d+))?]""")
         return lrc.lines().flatMap { line ->
@@ -255,7 +341,11 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
         pollJob =
             scope.launch {
                 while (isActive) {
-                    if (source == null) attachToSource()
+                    listenForSessions()
+                    // Also picks up a switch between two apps that both stay open.
+                    if (source?.playbackState?.state != PlaybackState.STATE_PLAYING) {
+                        attachToSource()
+                    }
                     updateCurrentLine()
                     delay(500)
                 }
@@ -264,15 +354,13 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
 
     private fun currentPositionMs(): Long {
         val state = source?.playbackState ?: return 0L
-        val elapsed =
-            if (state.state == PlaybackState.STATE_PLAYING) {
-                ((SystemClock.elapsedRealtime() - state.lastPositionUpdateTime) *
-                        state.playbackSpeed)
-                    .toLong()
-            } else {
-                0L
-            }
-        return (state.position + elapsed).coerceAtLeast(0L)
+        return estimatePlaybackPosition(
+            position = state.position,
+            lastUpdateTime = state.lastPositionUpdateTime,
+            now = SystemClock.elapsedRealtime(),
+            speed = state.playbackSpeed,
+            advancing = state.state == PlaybackState.STATE_PLAYING,
+        )
     }
 
     private fun updateCurrentLine() {

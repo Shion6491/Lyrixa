@@ -26,10 +26,12 @@ import com.shub39.rush.shared.core.backup.RestoreResult
 import com.shub39.rush.shared.core.interfaces.SongRepository
 import com.shub39.rush.shared.logic.mappers.toSong
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
 import org.koin.core.annotation.Single
 
 @Single(binds = [RestoreRepo::class])
@@ -46,7 +48,16 @@ actual class RestoreImpl(val songRepo: SongRepository, val context: Context) : R
 
                     val json = Json { ignoreUnknownKeys = true }
 
-                    val jsonDeserialized = json.decodeFromString<ExportSchema>(file.readText())
+                    // Not JSON at all is a wrong file (IllegalArgumentException); JSON
+                    // that does not fit the schema is an old backup.
+                    val text = file.readText()
+                    val element =
+                        try {
+                            json.parseToJsonElement(text)
+                        } catch (e: SerializationException) {
+                            throw IllegalArgumentException("Not a JSON file", e)
+                        }
+                    val jsonDeserialized = json.decodeFromJsonElement<ExportSchema>(element)
 
                     jsonDeserialized.songs.map { it.toSong() }.forEach { songRepo.insertSong(it) }
                 } finally {
@@ -54,14 +65,20 @@ actual class RestoreImpl(val songRepo: SongRepository, val context: Context) : R
                 }
 
                 RestoreResult.Success
-            } catch (e: IllegalArgumentException) {
-                RushLogger.e("RestoreImpl", "Error restoring files", e)
-
-                RestoreResult.Failure(RestoreFailedException.InvalidFile)
             } catch (e: SerializationException) {
-                RushLogger.e("RestoreImpl", "Error restoring files", e)
-
-                RestoreResult.Failure(RestoreFailedException.OldSchema)
+                // Subclass of IllegalArgumentException, so it has to come first.
+                restoreFailed(e, RestoreFailedException.OldSchema)
+            } catch (e: IllegalArgumentException) {
+                restoreFailed(e, RestoreFailedException.InvalidFile)
+            } catch (e: IOException) {
+                restoreFailed(e, RestoreFailedException.InvalidFile)
+            } catch (e: SecurityException) {
+                restoreFailed(e, RestoreFailedException.InvalidFile)
             }
         }
+
+    private fun restoreFailed(e: Exception, type: RestoreFailedException): RestoreResult {
+        RushLogger.e("RestoreImpl", "Error restoring files", e)
+        return RestoreResult.Failure(type)
+    }
 }

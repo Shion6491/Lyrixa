@@ -24,6 +24,9 @@ import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import com.shub39.rush.shared.core.RushLogger
 import com.shub39.rush.shared.core.dataclasses.SongMeta
 import com.shub39.rush.shared.core.getMainArtist
@@ -43,6 +46,8 @@ actual object MediaListener {
     private var nls: ComponentName? = null
     private var activeMediaController: MediaController? = null
     private val internalCallbacks = mutableMapOf<MediaSession.Token, MediaController.Callback>()
+    private var sessions: List<MediaController> = emptyList()
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
     private var initialised = false
     private var coroutineScope = CoroutineScope(Dispatchers.IO)
     private var positionUpdateJob: Job? = null
@@ -68,15 +73,10 @@ actual object MediaListener {
                         component,
                     )
 
-                    val activeSessions = it.getActiveSessions(component)
-                    val activeSession =
-                        activeSessions.find { session -> isActive(session.playbackState) }
-                    activeMediaController = activeSession ?: activeSessions.firstOrNull()
-
                     msm = it
                     nls = component
 
-                    onActiveSessionsChanged(activeSessions)
+                    onActiveSessionsChanged(it.getActiveSessions(component))
                     RushLogger.d("MediaListener", "init $it")
                     initialised = true
                 } ?: RushLogger.e("MediaListener", "MediaSessionManager is null")
@@ -116,19 +116,13 @@ actual object MediaListener {
 
     private fun onActiveSessionsChanged(controllers: List<MediaController?>?) {
         val newCallbacks = mutableMapOf<MediaSession.Token, MediaController.Callback>()
+        val previous = sessions
+        sessions = controllers?.filterNotNull().orEmpty()
+        val added =
+            sessions.filter { !internalCallbacks.containsKey(it.sessionToken) }
 
-        controllers?.filterNotNull()?.forEach { controller ->
+        sessions.forEach { controller ->
             RushLogger.d("MediaListener", "Session: $controller (${controller.sessionToken})")
-
-            // Workaround for spotify, dunno if this is the most elegant solution but works :)
-            if (controller.packageName.contains("spotify")) {
-                coroutineScope.launch {
-                    delay(2000.milliseconds)
-                    setActiveMediaSession(controller)
-                }
-            } else if (isActive(controller.playbackState)) {
-                setActiveMediaSession(controller)
-            }
 
             if (internalCallbacks.containsKey(controller.sessionToken)) {
                 newCallbacks[controller.sessionToken] = internalCallbacks[controller.sessionToken]!!
@@ -149,9 +143,69 @@ actual object MediaListener {
             }
         }
 
+        previous.forEach { old ->
+            if (!newCallbacks.containsKey(old.sessionToken)) {
+                internalCallbacks[old.sessionToken]?.let { old.unregisterCallback(it) }
+            }
+        }
         internalCallbacks.clear()
         internalCallbacks.putAll(newCallbacks)
+
+        // A session that shows up already playing takes over; otherwise the
+        // list changing must not move us off a track that is still playing.
+        follow(added.firstOrNull { isActive(it.playbackState) } ?: pickCurrent())
+
+        // Spotify can report its playing state a moment after it appears.
+        added
+            .filter { it.packageName.contains("spotify") }
+            .forEach { spotify ->
+                mainHandler.postDelayed(
+                    {
+                        val stillThere = sessions.any { it.sessionToken == spotify.sessionToken }
+                        if (stillThere && isActive(spotify.playbackState)) {
+                            setActiveMediaSession(spotify)
+                        }
+                    },
+                    2_000L,
+                )
+            }
     }
+
+    private fun pickCurrent(): MediaController? {
+        val token =
+            pickSession(sessions.map { it.sessionToken }, activeMediaController?.sessionToken) {
+                candidate ->
+                isActive(sessions.first { it.sessionToken == candidate }.playbackState)
+            }
+        return sessions.firstOrNull { it.sessionToken == token }
+    }
+
+    /** Switches to [next], reporting a pause when it is not playing. */
+    private fun follow(next: MediaController?) {
+        if (next != null && isActive(next.playbackState)) {
+            setActiveMediaSession(next)
+        } else {
+            activeMediaController = next
+            stopPositionUpdates()
+            val position = next?.playbackState?.position
+            coroutineScope.launch {
+                position?.let { songPositionFlow.emit(it) }
+                playbackSpeedFlow.emit(0f)
+            }
+        }
+    }
+
+    private fun currentPosition(state: PlaybackState): Long =
+        estimatePlaybackPosition(
+            position = state.position,
+            lastUpdateTime = state.lastPositionUpdateTime,
+            now = SystemClock.elapsedRealtime(),
+            speed = state.playbackSpeed,
+            advancing =
+                state.state == PlaybackState.STATE_PLAYING ||
+                    state.state == PlaybackState.STATE_FAST_FORWARDING ||
+                    state.state == PlaybackState.STATE_REWINDING,
+        )
 
     private fun isActive(playbackState: PlaybackState?): Boolean {
         if (playbackState == null) return false
@@ -177,11 +231,20 @@ actual object MediaListener {
     private fun onPlaybackStateChanged(controller: MediaController, state: PlaybackState?) {
         if (isActive(state)) {
             setActiveMediaSession(controller)
+            return
+        }
+
+        // Another app pausing must not stop the lyrics of the one we follow.
+        if (controller.sessionToken != activeMediaController?.sessionToken) return
+
+        val other = sessions.firstOrNull { isActive(it.playbackState) }
+        if (other != null) {
+            setActiveMediaSession(other)
         } else {
             stopPositionUpdates()
             coroutineScope.launch {
-                playbackSpeedFlow.emit(0f)
                 state?.position?.let { songPositionFlow.emit(it) }
+                playbackSpeedFlow.emit(0f)
             }
         }
     }
@@ -198,11 +261,10 @@ actual object MediaListener {
             coroutineScope.launch {
                 while (isActive) {
                     activeMediaController?.let { controller ->
-                        if (isActive(controller.playbackState)) {
-                            val position = controller.playbackState?.position ?: 0L
-                            val speed = controller.playbackState?.playbackSpeed ?: 1f
-                            songPositionFlow.emit(position)
-                            playbackSpeedFlow.emit(speed)
+                        val state = controller.playbackState
+                        if (state != null && isActive(state)) {
+                            songPositionFlow.emit(currentPosition(state))
+                            playbackSpeedFlow.emit(state.playbackSpeed)
                         }
                     }
                     delay(1000.milliseconds)
@@ -236,7 +298,7 @@ actual object MediaListener {
                     )
                 )
                 playbackSpeedFlow.emit(controller.playbackState?.playbackSpeed ?: 1f)
-                controller.playbackState?.position?.let { songPositionFlow.emit(it) }
+                controller.playbackState?.let { songPositionFlow.emit(currentPosition(it)) }
             }
         }
     }

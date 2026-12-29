@@ -40,9 +40,11 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -168,9 +170,17 @@ class RushController(
                 meta ->
                 Triple(enabled, access, meta)
             }
-            .distinctUntilChanged()
+            .filter { (_, _, meta) -> meta.title.isNotBlank() }
+            // Compared by track, not by the whole metadata: album and artwork
+            // arriving late must not cancel a lookup that is already running.
+            .distinctUntilChanged { old, new ->
+                old.first == new.first &&
+                    old.second == new.second &&
+                    trackKey(old.third) == trackKey(new.third)
+            }
             .debounce(REFRESH_DEBOUNCE)
-            .collect { (enabled, access, meta) -> if (enabled && access) resolve(meta) }
+            // A skip cancels the lookup for the previous track.
+            .collectLatest { (enabled, access, meta) -> if (enabled && access) resolve(meta) }
     }
 
     private suspend fun resolve(meta: SongMeta) {
@@ -179,12 +189,14 @@ class RushController(
         // Title+artist only: players emit metadata in stages (album/artwork
         // filled in a moment later), and keying on album made the same song
         // resolve — and search — a second time.
-        val key = "${meta.title.trim().lowercase()}|${meta.artist.orEmpty().trim().lowercase()}"
+        val key = trackKey(meta)
         if (key == resolvedKey || key == resolvingKey) return
         resolvingKey = key
         try {
             resolveSong(meta, key)
         } catch (e: CancellationException) {
+            // Cancelled half way: going back to this track has to look it up again.
+            if (resolvedKey == key) resolvedKey = null
             throw e
         } catch (e: Exception) {
             // Never let one failed resolve kill the now-playing collector.
@@ -201,6 +213,9 @@ class RushController(
             if (resolvingKey == key) resolvingKey = null
         }
     }
+
+    private fun trackKey(meta: SongMeta) =
+        "${meta.title.trim().lowercase()}|${meta.artist.orEmpty().trim().lowercase()}"
 
     private suspend fun resolveSong(meta: SongMeta, key: String) {
         resolvedKey = key
