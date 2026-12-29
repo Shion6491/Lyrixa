@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.13
+- Show lyrics that have no timing instead of "Instrumental"
+- Better matching by song length, release tags and Japanese titles
+- Network problems are no longer saved as "no lyrics"
+- Fix lyrics sync jumping back and another app stealing the lyrics
+- Android Auto follows app switches
+- No-lyrics screens show only "Instrumental"
+
 ## 2.0.12
 - Show "Instrumental" when no lyrics are found
 
