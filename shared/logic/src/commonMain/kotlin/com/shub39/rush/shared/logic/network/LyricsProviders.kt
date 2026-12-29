@@ -59,7 +59,9 @@ data class ProviderLyrics(
  * plain lyrics, so it cannot stand in the way of a synced answer from another provider.
  */
 internal fun ProviderLyrics.usable(): ProviderLyrics? {
-    val timed = ttmlLyrics?.takeIf { TTMLParser.parseTTML(it).isNotEmpty() }
+    // LyricsPlus writes 00:00 on every line of an untimed song, which is not a timing either.
+    val timed =
+        ttmlLyrics?.takeIf { ttml -> TTMLParser.parseTTML(ttml).any { it.startTime > 0.0 } }
     val synced = syncedLyrics?.takeIf { it.isNotBlank() }
     val plain = plainLyrics.ifBlank { ttmlLyrics?.let(LyricsFormat::ttmlToPlain).orEmpty() }
     if (timed == null && synced == null && plain.isBlank()) return null
@@ -345,7 +347,7 @@ class LyricsProviders(
 
     /**
      * The title and artist as the Japanese store writes them, for a song the player names in
-     * Latin letters ("Say It" by Yorushika is 言って。 by ヨルシカ). Apple track ids are the same in
+     * Latin letters ("New Genesis" by Ado is 新時代 in Japan). Apple track ids are the same in
      * every storefront. Null when there is no confident match or nothing differs.
      */
     suspend fun japaneseNames(title: String, artist: String): Pair<String, String>? {

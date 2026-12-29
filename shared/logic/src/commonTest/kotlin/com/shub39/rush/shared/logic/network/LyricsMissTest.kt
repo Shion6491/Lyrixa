@@ -37,6 +37,15 @@ class LyricsMissTest {
     }
 
     @Test
+    fun allZeroTimingsAreNotSynced() {
+        val zero = untimed.replace("<p>", "<p begin=\"00:00.000\" end=\"00:00.000\">")
+        val answer = ProviderLyrics(Sources.LYRICS_PLUS, plainLyrics = "", ttmlLyrics = zero).usable()!!
+
+        assertEquals("Staying up\nFor so long", answer.plainLyrics)
+        assertNull(answer.ttmlLyrics)
+    }
+
+    @Test
     fun emptyAnswerIsAMiss() {
         assertNull(ProviderLyrics(Sources.LRC_RED, plainLyrics = "", syncedLyrics = " ").usable())
     }
