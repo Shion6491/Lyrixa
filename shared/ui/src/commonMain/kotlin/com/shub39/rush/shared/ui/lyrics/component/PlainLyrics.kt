@@ -326,6 +326,8 @@ private fun PlainLyricsList(
 
                             Spacer(modifier = Modifier.padding(10.dp))
 
+                            Text(text = "Instrumental")
+
                             Text(text = stringResource(Res.string.no_lyrics))
                         }
                     }

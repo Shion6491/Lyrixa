@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.12
+- Show "Instrumental" when no lyrics are found
+
 ## 2.0.11
 - AMLL TTML DB provider: community syllable syncs scored by title/artist/album (Spicy Lyrics style)
 
