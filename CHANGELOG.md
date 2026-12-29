@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.9
+- Settings: use your own Genius API token (blank = bundled token)
+
 ## 2.0.8
 - No full-screen notification when direct lock screen launch works; fallback times out in 1s
 

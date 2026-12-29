@@ -17,6 +17,7 @@
 package com.shub39.rush.shared.logic.network
 
 import com.shub39.rush.logic.GENIUS_API_TOKEN
+import com.shub39.rush.shared.core.GeniusTokenHolder
 import com.shub39.rush.shared.core.Result
 import com.shub39.rush.shared.core.SourceError
 import com.shub39.rush.shared.logic.network.dto.genius.GeniusFetchDto
@@ -59,7 +60,7 @@ class GeniusApi {
 
     suspend fun geniusSearch(query: String): Result<GeniusSearchDto, SourceError> = safeCall {
         client.get(urlString = "$BASE_URL/search") {
-            header(HttpHeaders.Authorization, BEARER_TOKEN)
+            header(HttpHeaders.Authorization, bearerToken())
             parameter("q", query)
         }
     }
@@ -92,13 +93,15 @@ class GeniusApi {
     // requires special api key
     private suspend fun geniusFetch(id: Long): Result<GeniusFetchDto, SourceError> = safeCall {
         client.get(urlString = "$BASE_URL/songs/$id") {
-            header(HttpHeaders.Authorization, BEARER_TOKEN)
+            header(HttpHeaders.Authorization, bearerToken())
         }
     }
 
+    private fun bearerToken(): String =
+        "Bearer " + GeniusTokenHolder.customToken.ifBlank { GENIUS_API_TOKEN }
+
     private companion object {
         private const val BASE_URL = "https://api.genius.com"
-        private const val BEARER_TOKEN = "Bearer $GENIUS_API_TOKEN"
 
         fun extractPlainLyrics(jsonString: String): String {
             val json = Json { ignoreUnknownKeys = true }

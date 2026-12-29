@@ -66,6 +66,10 @@ interface OtherPreferences {
 
     suspend fun updateRushMode(enabled: Boolean)
 
+    fun getGeniusTokenFlow(): Flow<String>
+
+    suspend fun updateGeniusToken(token: String)
+
     fun getProgressiveBlurFlow(): Flow<Boolean>
 
     suspend fun updateProgressiveBlur(pref: Boolean)
