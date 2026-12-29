@@ -300,11 +300,20 @@ fun LyricsPageContent(
                         }
 
                         is LyricsState.LyricsError -> {
-                            ErrorCard(
-                                error = lyricsState.errorCode,
-                                debugMessage = lyricsState.debugMessage,
-                                colors = Pair(cardContent, cardBackground),
-                            )
+                            if (lyricsState.errorCode == Res.string.no_results) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(text = "Instrumental", color = cardContent)
+                                }
+                            } else {
+                                ErrorCard(
+                                    error = lyricsState.errorCode,
+                                    debugMessage = lyricsState.debugMessage,
+                                    colors = Pair(cardContent, cardBackground),
+                                )
+                            }
                         }
 
                         is LyricsState.Loaded -> {

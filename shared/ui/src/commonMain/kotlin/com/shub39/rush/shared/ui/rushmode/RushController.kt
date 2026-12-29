@@ -242,20 +242,24 @@ class RushController(
                 if (match == null) {
                     _state.update { it.copy(phase = RushPhase.NotFound) }
                 } else {
-                    load(match, fromLocal = false)
+                    load(match, fromLocal = false, durationMs = meta.duration?.takeIf { it > 0 })
                 }
             }
         }
     }
 
-    private suspend fun load(match: SearchResult, fromLocal: Boolean) {
+    private suspend fun load(match: SearchResult, fromLocal: Boolean, durationMs: Long? = null) {
         _state.update { it.copy(phase = RushPhase.Fetching("${match.title} - ${match.artist}")) }
 
         val loaded =
             if (fromLocal) {
                 session.loadSaved(match.id, autoSync = true, silent = true)
             } else {
-                session.loadRemote(match, autoSync = true, silent = true)
+                session.loadRemote(
+                    match.copy(durationMs = durationMs),
+                    autoSync = true,
+                    silent = true,
+                )
             }
 
         if (loaded) {

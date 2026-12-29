@@ -19,6 +19,7 @@ package com.shub39.rush.shared.logic.network
 import com.shub39.rush.shared.core.enums.Sources
 import com.shub39.rush.shared.core.getMainArtist
 import com.shub39.rush.shared.core.getMainTitle
+import com.shub39.rush.shared.core.util.TTMLParser
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.forms.submitForm
@@ -61,6 +62,18 @@ data class ProviderLyrics(
     val attribution: String? = null,
 )
 
+/**
+ * What this answer can actually show, or null when it is empty. TTML without timings becomes
+ * plain lyrics, so it cannot stand in the way of a synced answer from another provider.
+ */
+internal fun ProviderLyrics.usable(): ProviderLyrics? {
+    val timed = ttmlLyrics?.takeIf { TTMLParser.parseTTML(it).isNotEmpty() }
+    val synced = syncedLyrics?.takeIf { it.isNotBlank() }
+    val plain = plainLyrics.ifBlank { ttmlLyrics?.let(LyricsFormat::ttmlToPlain).orEmpty() }
+    if (timed == null && synced == null && plain.isBlank()) return null
+    return copy(plainLyrics = plain, syncedLyrics = synced, ttmlLyrics = timed)
+}
+
 /** A song candidate found by a provider's own search, for the search page. */
 data class ProviderSearchCandidate(
     val source: Sources,
@@ -91,7 +104,7 @@ internal val sharedProviderHttpClient: HttpClient by lazy {
             connectTimeoutMillis = 5_000
         }
         expectSuccess = false
-    }
+    }.withCooldown()
 }
 
 internal fun providerHttpClient(): HttpClient = sharedProviderHttpClient
@@ -178,7 +191,8 @@ object LyricsFormat {
 
     /** Extracts plain text lines from TTML `<p>` elements. */
     fun ttmlToPlain(ttml: String): String {
-        val pRegex = Regex("""(?s)<p\s[^>]*>(.*?)</p>""")
+        // Untimed TTML (lrc.red) writes a bare <p>.
+        val pRegex = Regex("""(?s)<p(?:\s[^>]*)?>(.*?)</p>""")
         return pRegex.findAll(ttml)
             .map { match ->
                 unescapeXml(match.groupValues[1].replace(tagRegex, "")).trim()
@@ -524,9 +538,6 @@ class LyricsPlusApi : LyricsProviderClient {
         val MIRRORS = listOf(
             "https://lyricsplus.binimum.org",
             "https://lyricsplus.prjktla.my.id",
-            "https://lyricsplus.prjktla.workers.dev",
-            "https://lyricsplus.atomix.one",
-            "https://lyricsplus-seven.vercel.app",
         )
     }
 }
@@ -1209,7 +1220,7 @@ class LyricsProviders(
                     }
                 }
             }
-            .mapNotNull { it.await() }
+            .mapNotNull { it.await()?.usable() }
     }
 
     /** Fetches only the preferred provider, when it is one of the chain providers. */
@@ -1350,6 +1361,51 @@ class LyricsProviders(
         }
         return exactTitleFallback ?: vocaDb.searchArtwork(title, artist)
     }
+
+    /**
+     * The title and artist as the Japanese store writes them, for a song the player names in
+     * Latin letters ("Say It" by Yorushika is 言って。 by ヨルシカ). Apple track ids are the same in
+     * every storefront. Null when there is no confident match or nothing differs.
+     */
+    suspend fun japaneseNames(title: String, artist: String): Pair<String, String>? {
+        if ((title + artist).any { it.isJapanese() }) return null
+        return providerCall {
+            suspend fun itunes(url: String, vararg params: Pair<String, String>): List<JsonObject> {
+                val response = artworkClient.get(url) {
+                    header(HttpHeaders.UserAgent, PROVIDER_USER_AGENT)
+                    params.forEach { (key, value) -> parameter(key, value) }
+                }
+                if (!response.status.isSuccess()) return emptyList()
+                return providerJson.parseToJsonElement(response.bodyAsText()).jsonObject
+                    .array("results")?.filterIsInstance<JsonObject>().orEmpty()
+            }
+            val id =
+                itunes(
+                        "https://itunes.apple.com/search",
+                        "term" to "${getMainArtist(artist)} ${getMainTitle(title)}",
+                        "entity" to "song",
+                        "limit" to "10",
+                        "country" to "US",
+                    )
+                    .firstOrNull {
+                        LyricsFormat.matches(title, artist, it.string("trackName"), it.string("artistName"))
+                    }
+                    ?.string("trackId") ?: return@providerCall null
+            val local =
+                itunes(
+                        "https://itunes.apple.com/lookup",
+                        "id" to id,
+                        "country" to "JP",
+                        "lang" to "ja_jp",
+                    )
+                    .firstOrNull() ?: return@providerCall null
+            val name = local.string("trackName") ?: return@providerCall null
+            val by = local.string("artistName") ?: return@providerCall null
+            if ((name + by).none { it.isJapanese() }) null else name to by
+        }
+    }
+
+    private fun Char.isJapanese() = this in '\u3040'..'\u30FF' || this in '\u4E00'..'\u9FFF'
 
     /** One result per provider that has a match, preferred first (for corrections UI). */
     suspend fun fetchAll(

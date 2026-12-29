@@ -81,7 +81,7 @@ class RushRepository(
             val firstRoundSources =
                 (LyricsProviders.TTML_SOURCES +
                     setOfNotNull(preferred?.takeIf { it != Sources.LRCLIB })) - disabled
-            val (firstRound, lrcLibLyrics, geniusLyrics) =
+            val (firstRound, lrcLibAnswer, geniusLyrics) =
                 withContext(Dispatchers.IO) {
                     coroutineScope {
                         val providersAsync = async {
@@ -98,6 +98,7 @@ class RushRepository(
                             else lrcLibApi.getLrcLyrics(
                                 trackName = result.title,
                                 artistName = result.artist,
+                                durationMs = result.durationMs,
                             )
                         }
                         val geniusAsync = async {
@@ -114,6 +115,7 @@ class RushRepository(
                         Triple(providersAsync.await(), lrcLibAsync.await(), geniusAsync.await())
                     }
                 }
+            var lrcLibLyrics = (lrcLibAnswer as? Result.Success)?.data
             val preferredLyrics = firstRound.firstOrNull { it.source == preferred }
             val syllableLyrics =
                 firstRound.firstOrNull {
@@ -121,7 +123,7 @@ class RushRepository(
                 } ?: firstRound.firstOrNull { it.ttmlLyrics != null }
             val preferredHasSynced =
                 preferredLyrics?.ttmlLyrics != null || preferredLyrics?.syncedLyrics != null
-            val providerLyrics =
+            var providerLyrics =
                 when {
                     preferredHasSynced -> preferredLyrics
                     syllableLyrics != null -> syllableLyrics
@@ -143,6 +145,49 @@ class RushRepository(
                     }
                     else -> preferredLyrics
                 }
+            // Nothing anywhere: the player may be showing a Japanese song in Latin letters.
+            if (
+                providerLyrics == null &&
+                    syllableLyrics == null &&
+                    lrcLibLyrics == null &&
+                    geniusLyrics == null
+            ) {
+                withContext(Dispatchers.IO) {
+                    val (title, artist) =
+                        lyricsProviders.japaneseNames(result.title, result.artist)
+                            ?: return@withContext
+                    if (Sources.LRCLIB !in disabled) {
+                        lrcLibLyrics =
+                            (lrcLibApi.getLrcLyrics(title, artist, result.durationMs)
+                                    as? Result.Success)
+                                ?.data
+                    }
+                    val found =
+                        lyricsProviders.fetchChain(
+                            title = title,
+                            artist = artist,
+                            album = null,
+                            preferred = preferred,
+                            exclude = disabled,
+                        )
+                    providerLyrics =
+                        found.firstOrNull { it.ttmlLyrics != null || it.syncedLyrics != null }
+                            ?: found.firstOrNull()
+                }
+            }
+
+            // "Could not ask" must not be saved as "has no lyrics".
+            val failed = lrcLibAnswer as? Result.Error
+            if (
+                failed != null &&
+                    providerLyrics == null &&
+                    syllableLyrics == null &&
+                    lrcLibLyrics == null &&
+                    geniusLyrics == null
+            ) {
+                return Result.Error(failed.error, failed.message)
+            }
+
             // Only remember the check when TTML was actually found. Marking
             // every fetch blocked the background syllable lookup for songs
             // whose TTML provider merely timed out in this round, leaving

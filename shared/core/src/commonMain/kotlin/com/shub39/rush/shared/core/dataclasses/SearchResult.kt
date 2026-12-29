@@ -33,4 +33,6 @@ data class SearchResult(
     val album: String?,
     val artUrl: String,
     val url: String,
+    /** Length of the playing track in milliseconds, when the player reports it. */
+    val durationMs: Long? = null,
 )

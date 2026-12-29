@@ -262,6 +262,7 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
             scope.launch(Dispatchers.IO) {
                 val repository = KoinPlatform.getKoin().get<SongRepository>()
                 val saved = findSaved(repository, title, artist, album)
+                val durationMs = this@LyricsAutoService.durationMs
                 val result =
                     if (saved != null && saved.hasTimedLyrics()) {
                         com.shub39.rush.shared.core.Result.Success(saved)
@@ -279,6 +280,7 @@ class LyricsAutoService : MediaBrowserServiceCompat() {
                                 album = saved?.album ?: album,
                                 artUrl = saved?.artUrl ?: "",
                                 url = saved?.sourceUrl ?: "",
+                                durationMs = durationMs.takeIf { it > 0 },
                             )
                         )
                     }

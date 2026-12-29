@@ -97,6 +97,10 @@ class SessionController(
                     succeedLoad(request, refetched.data.toSongUi(), autoSync)
                     return@withLock true
                 }
+                if (refetched is Result.Error && refetched.error is SourceError.Network) {
+                    failLoad(request, refetched.error, refetched.message)
+                    return@withLock false
+                }
             }
 
             succeedLoad(request, song, autoSync)

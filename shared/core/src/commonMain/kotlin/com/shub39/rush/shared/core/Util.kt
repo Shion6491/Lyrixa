@@ -29,6 +29,12 @@ private val titleCleanupPatterns =
     bracketPatterns +
         listOf(
             Regex("""\s*\|.*$"""),
+            // Release tags, not another recording: "- Remastered 2011", "- Radio Edit".
+            // Live, acoustic and remix stay, their lyrics timing differs.
+            Regex(
+                """\s+-\s+(\d{4}\s+)?(remaster(ed)?|radio edit|single version|album version|mono|stereo|bonus track)\b.*$""",
+                RegexOption.IGNORE_CASE,
+            ),
             Regex(
                 """\s*-\s*(official|video|audio|lyrics|lyric|visualizer).*$""",
                 RegexOption.IGNORE_CASE,

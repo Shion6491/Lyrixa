@@ -261,6 +261,8 @@ private fun PlainLyricsList(
                                     )
 
                                     Text(stringResource(Res.string.loading_genius))
+                                } else if (it.second?.errorCode == Res.string.no_results) {
+                                    Text(text = "Instrumental")
                                 } else if (it.second != null) {
                                     Icon(
                                         painter = painterResource(Res.drawable.warning),
@@ -318,17 +320,7 @@ private fun PlainLyricsList(
                         ) {
                             Spacer(modifier = Modifier.padding(10.dp))
 
-                            Icon(
-                                painter = painterResource(Res.drawable.warning),
-                                contentDescription = null,
-                                modifier = Modifier.size(100.dp),
-                            )
-
-                            Spacer(modifier = Modifier.padding(10.dp))
-
                             Text(text = "Instrumental")
-
-                            Text(text = stringResource(Res.string.no_lyrics))
                         }
                     }
                 }

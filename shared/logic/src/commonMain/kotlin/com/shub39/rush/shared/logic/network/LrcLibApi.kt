@@ -31,6 +31,8 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
+import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Single
 
@@ -59,13 +61,38 @@ class LrcLibApi {
             }
 
             expectSuccess = true
-        }
+        }.withCooldown()
     }
 
-    suspend fun getLrcLyrics(trackName: String, artistName: String): LrcGetDto? {
+    /**
+     * The best record for a track: LRCLIB's exact lookup by length first, then search. An error
+     * means LRCLIB could not be asked, so the caller must not read it as "this song has none".
+     */
+    suspend fun getLrcLyrics(
+        trackName: String,
+        artistName: String,
+        durationMs: Long? = null,
+    ): Result<LrcGetDto?, SourceError> {
+        val seconds = durationMs?.let { (it + 500) / 1000 }?.takeIf { it in 1..3600 }
+        if (seconds != null) {
+            val exact = runCatching {
+                    client
+                        .get("/api/get") {
+                            parameter("track_name", getMainTitle(trackName))
+                            parameter("artist_name", getMainArtist(artistName))
+                            parameter("duration", seconds)
+                        }
+                        .body<LrcGetDto>()
+                }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrNull()
+            if (!exact?.syncedLyrics.isNullOrBlank()) return Result.Success(exact)
+        }
         return when (val result = searchLrcLyrics(trackName, artistName)) {
-            is Result.Error -> null
-            is Result.Success -> result.data.firstOrNull()
+            is Result.Success -> Result.Success(bestRecord(result.data, seconds))
+            is Result.Error ->
+                if (result.error == SourceError.Data.NO_RESULTS) Result.Success(null)
+                else Result.Error(result.error, result.message)
         }
     }
 
@@ -76,55 +103,70 @@ class LrcLibApi {
     ): Result<List<LrcGetDto>, SourceError> {
         val cleanedTitle = getMainTitle(trackName)
         val cleanedArtist = getMainArtist(artistName)
+        var failure: Throwable? = null
+
+        suspend fun query(
+            track: String? = null,
+            artist: String? = null,
+            album: String? = null,
+            q: String? = null,
+        ): List<LrcGetDto> =
+            runCatching { queryLyricsWithParams(track, artist, album, q) }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    failure = it
+                }
+                .getOrDefault(emptyList())
+                .filter { !it.syncedLyrics.isNullOrBlank() || !it.plainLyrics.isNullOrBlank() }
 
         // Strategy 1: Search with cleaned title and artist
-        var results =
-            queryLyricsWithParams(
-                    trackName = cleanedTitle,
-                    artistName = cleanedArtist,
-                    albumName = albumName,
-                )
-                .filter { it.syncedLyrics != null || it.plainLyrics != null }
+        var results = query(track = cleanedTitle, artist = cleanedArtist, album = albumName)
+
+        // Strategy 2: Use q parameter with combined search
+        if (results.isEmpty()) results = query(q = "$cleanedArtist $cleanedTitle")
+
+        // Strategy 3: Try original title if different from cleaned
+        if (results.isEmpty() && cleanedTitle != trackName.trim()) {
+            results = query(track = trackName.trim(), artist = artistName.trim())
+        }
 
         if (results.isNotEmpty()) return Result.Success(results)
 
-        // Strategy 3: Use q parameter with combined search
-        results =
-            queryLyricsWithParams(query = "$cleanedArtist $cleanedTitle").filter {
-                it.syncedLyrics != null || it.plainLyrics != null
-            }
-
-        if (results.isNotEmpty()) return Result.Success(results)
-
-        // Strategy 5: Try original title if different from cleaned
-        if (cleanedTitle != trackName.trim()) {
-            results =
-                queryLyricsWithParams(trackName = trackName.trim(), artistName = artistName.trim())
-                    .filter { it.syncedLyrics != null || it.plainLyrics != null }
+        val cause = failure ?: return Result.Error(SourceError.Data.NO_RESULTS)
+        val offline = cause::class.simpleName.orEmpty().let {
+            it.contains("UnknownHost") || it.contains("UnresolvedAddress")
         }
-
-        return if (results.isEmpty()) {
-            Result.Error(SourceError.Data.NO_RESULTS)
-        } else {
-            Result.Success(results)
-        }
+        return Result.Error(
+            if (offline) SourceError.Network.NO_INTERNET else SourceError.Network.REQUEST_FAILED,
+            "LRCLIB: ${cause.message}",
+        )
     }
 
     private suspend fun queryLyricsWithParams(
-        trackName: String? = null,
-        artistName: String? = null,
-        albumName: String? = null,
-        query: String? = null,
+        trackName: String?,
+        artistName: String?,
+        albumName: String?,
+        query: String?,
     ): List<LrcGetDto> =
-        runCatching {
-                client
-                    .get("/api/search") {
-                        if (query != null) parameter("q", query)
-                        if (trackName != null) parameter("track_name", trackName)
-                        if (artistName != null) parameter("artist_name", artistName)
-                        if (albumName != null) parameter("album_name", albumName)
-                    }
-                    .body<List<LrcGetDto>>()
+        client
+            .get("/api/search") {
+                if (query != null) parameter("q", query)
+                if (trackName != null) parameter("track_name", trackName)
+                if (artistName != null) parameter("artist_name", artistName)
+                if (albumName != null) parameter("album_name", albumName)
             }
-            .getOrDefault(emptyList())
+            .body<List<LrcGetDto>>()
 }
+
+/**
+ * Picks among search hits. With a known length, a record within two seconds beats one that is not,
+ * since another length is usually another edit. Then synced beats plain; otherwise LRCLIB's order.
+ */
+internal fun bestRecord(records: List<LrcGetDto>, seconds: Long?): LrcGetDto? =
+    records.sortedWith(
+            compareByDescending<LrcGetDto> {
+                    seconds != null && it.duration != null && abs(it.duration - seconds) <= 2.0
+                }
+                .thenByDescending { !it.syncedLyrics.isNullOrBlank() }
+        )
+        .firstOrNull()
